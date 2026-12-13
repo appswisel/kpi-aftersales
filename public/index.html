@@ -4907,7 +4907,7 @@
               </div>
             </div>
 
-            <div class="mb-4">
+            <div class="mb-3">
               <label class="form-label small fw-bold text-muted text-uppercase" style="letter-spacing: 0.5px;">PIN
                 Akses</label>
               <div class="input-group">
@@ -4915,6 +4915,13 @@
                 <input type="password" class="form-control border-start-0 ps-0 fw-semibold" id="loginPin"
                   placeholder="Masukkan PIN" maxlength="10" required>
               </div>
+            </div>
+
+            <div class="form-check mb-4">
+              <input class="form-check-input" type="checkbox" id="loginRememberMe" checked>
+              <label class="form-check-label small fw-semibold text-muted" for="loginRememberMe">
+                Ingat saya (tetap login di perangkat ini)
+              </label>
             </div>
 
             <button type="submit" class="btn btn-primary w-100 py-2 fw-bold shadow-sm" id="btnLoginSubmit">
@@ -4954,16 +4961,25 @@
       return clean === '' ? 0 : Number(clean);
     }
 
+    function isRememberedSession() {
+      return localStorage.getItem('aftersales_remember_me') === '1' && !!localStorage.getItem('aftersales_auth_user');
+    }
+
     function checkSession() {
-      var saved = sessionStorage.getItem('aftersales_auth_user');
+      var saved = localStorage.getItem('aftersales_auth_user') || sessionStorage.getItem('aftersales_auth_user');
+      var fromLocal = !!localStorage.getItem('aftersales_auth_user');
       if (saved) {
         try {
           currentUser = JSON.parse(saved);
           applyUserRoleAccess();
           initData();
-          startIdleTimer();
+          if (!fromLocal) {
+            startIdleTimer();
+          }
           return;
         } catch (e) {
+          localStorage.removeItem('aftersales_auth_user');
+          localStorage.removeItem('aftersales_remember_me');
           sessionStorage.removeItem('aftersales_auth_user');
         }
       }
@@ -4979,6 +4995,7 @@
       e.preventDefault();
       var u = document.getElementById('loginUsername').value;
       var p = document.getElementById('loginPin').value;
+      var rememberMe = document.getElementById('loginRememberMe') ? document.getElementById('loginRememberMe').checked : true;
       var btn = document.getElementById('btnLoginSubmit');
       var alertBox = document.getElementById('loginAlert');
 
@@ -4992,7 +5009,15 @@
 
         if (res.success) {
           currentUser = res.user;
-          sessionStorage.setItem('aftersales_auth_user', JSON.stringify(currentUser));
+          if (rememberMe) {
+            localStorage.setItem('aftersales_auth_user', JSON.stringify(currentUser));
+            localStorage.setItem('aftersales_remember_me', '1');
+            sessionStorage.removeItem('aftersales_auth_user');
+          } else {
+            sessionStorage.setItem('aftersales_auth_user', JSON.stringify(currentUser));
+            localStorage.removeItem('aftersales_auth_user');
+            localStorage.removeItem('aftersales_remember_me');
+          }
 
           var modalEl = document.getElementById('modalLogin');
           var modal = bootstrap.Modal.getInstance(modalEl);
@@ -5000,7 +5025,11 @@
 
           applyUserRoleAccess();
           initData();
-          startIdleTimer();
+          if (!rememberMe) {
+            startIdleTimer();
+          } else {
+            clearTimeout(idleTimer);
+          }
         } else {
           alertBox.innerText = res.message;
           alertBox.classList.remove('d-none');
@@ -5011,20 +5040,22 @@
     function handleLogout() {
       if (confirm("Apakah Anda yakin ingin keluar dari akun ini?")) {
         clearTimeout(idleTimer);
+        localStorage.removeItem('aftersales_auth_user');
+        localStorage.removeItem('aftersales_remember_me');
         sessionStorage.removeItem('aftersales_auth_user');
-        sessionStorage.clear();
         currentUser = null;
         location.reload();
       }
     }
 
     function resetIdleTimer() {
-      if (!currentUser) return;
+      if (!currentUser || isRememberedSession()) return;
       clearTimeout(idleTimer);
       idleTimer = setTimeout(function () {
         alert('Sesi Anda berakhir karena tidak ada aktivitas selama 15 menit. Silakan login kembali.');
+        localStorage.removeItem('aftersales_auth_user');
+        localStorage.removeItem('aftersales_remember_me');
         sessionStorage.removeItem('aftersales_auth_user');
-        sessionStorage.clear();
         currentUser = null;
         location.reload();
       }, 15 * 60 * 1000);

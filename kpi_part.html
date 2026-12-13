@@ -1,0 +1,647 @@
+<div id="viewPart" class="d-none">
+
+  <!-- ================= SUBVIEW: DAFTAR BULAN PART ================= -->
+  <div id="subviewPartBulan">
+    <div class="d-flex justify-content-between align-items-center mb-4 flex-wrap gap-2">
+      <div>
+        <div class="d-flex align-items-center gap-2 mb-1">
+          <span class="badge badge-part-tag"><i class="bi bi-box-seam me-1"></i> DIVISI PART</span>
+        </div>
+        <h3 class="page-title">Rekap KPI Part Bulanan</h3>
+        <p class="text-muted small mb-0">Rangkuman kinerja aftersales part per periode kalender</p>
+      </div>
+      <button class="btn btn-primary fw-bold shadow-sm px-3 py-2 btn-mobile-full" onclick="openPartForm()">
+        <i class="bi bi-plus-circle me-1"></i> Input KPI Part
+      </button>
+    </div>
+
+    <div class="saas-card overflow-hidden">
+      <div class="table-responsive">
+        <table class="table table-saas align-middle mb-0">
+          <thead class="bg-light">
+            <tr>
+              <th>Periode (Bulan)</th>
+              <th>Status Kepatuhan</th>
+              <th>Total Quotation</th>
+              <th>Total Amount PO</th>
+              <th>Total Lubricant</th>
+              <th>Total PTS &amp; PDS</th>
+              <th class="text-center">Aksi</th>
+            </tr>
+          </thead>
+          <tbody id="tablePartBulanBody">
+            <tr>
+              <td colspan="7" class="text-center py-4 text-muted">Memuat data...</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <!-- ================= SUBVIEW: DETAIL CABANG PART (SPLIT COLUMNS) ================= -->
+  <div id="subviewPartDetail" class="d-none">
+    <div class="d-flex justify-content-between align-items-center mb-4 flex-wrap gap-2">
+      <div>
+        <button class="btn btn-outline-secondary btn-sm mb-2 fw-semibold" onclick="backToPartBulanList()">
+          <i class="bi bi-arrow-left me-1"></i> Kembali ke Rekap Bulan
+        </button>
+        <div class="d-flex align-items-center gap-2">
+          <span class="badge badge-part-tag"><i class="bi bi-box-seam me-1"></i> DIVISI PART</span>
+          <h3 class="page-title" id="detailPartTitle">Detail KPI Part</h3>
+        </div>
+      </div>
+      <button class="btn btn-primary fw-bold shadow-sm px-3 py-2 btn-mobile-full" onclick="openPartFormWithPeriode()">
+        <i class="bi bi-plus-lg me-1"></i> Input Cabang di Bulan Ini
+      </button>
+    </div>
+
+    <div class="saas-card overflow-hidden">
+      <div class="table-responsive">
+        <table class="table table-bordered table-saas align-middle mb-0 text-center" id="tablePartDetail">
+          <thead>
+            <tr class="bg-light">
+              <th rowspan="2" class="text-start border-end align-middle" style="min-width: 140px;">Cabang</th>
+              <th colspan="2" class="border-end bg-primary bg-opacity-10 text-primary">1. PSS Activity</th>
+              <th colspan="2" class="border-end bg-primary bg-opacity-10 text-primary">2. Quotation Hit Rate</th>
+              <th rowspan="2" class="border-end align-middle" style="min-width: 110px;">3. AR > 30<br><span
+                  class="text-lowercase fw-normal text-muted">> 30 / YTD</span></th>
+              <th rowspan="2" class="border-end align-middle" style="min-width: 120px;">4. Order Ratio<br><span
+                  class="text-lowercase fw-normal text-muted">Emergency / Total</span></th>
+              <th rowspan="2" class="border-end align-middle" style="min-width: 120px;">5. Lubricant<br><span
+                  class="text-lowercase fw-normal text-muted">Act / Target 42</span></th>
+              <th rowspan="2" class="align-middle" style="width: 70px;">Aksi</th>
+            </tr>
+            <tr class="bg-light">
+              <th style="min-width: 95px;">Call</th>
+              <th class="border-end" style="min-width: 95px;">Visit</th>
+              <th style="min-width: 95px;">Part</th>
+              <th class="border-end" style="min-width: 95px;">Labor</th>
+            </tr>
+          </thead>
+          <tbody id="tablePartDetailBody"></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+</div>
+
+<!-- ================= MODAL / FULL-PAGE FORM: INPUT KPI PART ================= -->
+<div id="viewFormPart" class="d-none">
+  <div class="saas-card p-4 p-md-5 mx-auto" style="max-width: 860px;">
+
+    <div class="d-flex justify-content-between align-items-center mb-4 border-bottom pb-3">
+      <div>
+        <button class="btn btn-outline-secondary btn-sm mb-2 fw-semibold" onclick="closePartForm()">
+          <i class="bi bi-arrow-left me-1"></i> Batal & Kembali
+        </button>
+        <div class="d-flex align-items-center gap-2">
+          <span class="badge badge-part-tag"><i class="bi bi-box-seam me-1"></i> DIVISI PART</span>
+          <h4 class="fw-bold mb-0 text-dark">Form Input KPI Aftersales Part</h4>
+        </div>
+      </div>
+      <span id="syncStatus" class="badge bg-light text-muted border px-3 py-2 rounded-pill">Siap</span>
+    </div>
+
+    <div id="alertBox" class="alert d-none rounded-3"></div>
+
+    <form id="kpiPartForm">
+      <!-- Pengaturan Cabang & Periode -->
+      <div class="p-3 bg-light rounded-3 border mb-4">
+        <div class="row g-3">
+          <div class="col-md-6">
+            <label class="form-label form-label-caps">Pilih Cabang</label>
+            <select class="form-select fw-semibold" id="cabang" required onchange="checkExistingPartData()">
+              <option value="">Memuat cabang...</option>
+            </select>
+          </div>
+          <div class="col-md-6">
+            <label class="form-label form-label-caps">Periode (Bulan & Tahun)</label>
+            <input type="month" class="form-control fw-semibold" id="periode" required
+              onchange="checkExistingPartData()">
+          </div>
+        </div>
+      </div>
+
+      <!-- 1. PSS ACTIVITY -->
+      <div class="form-section-card">
+        <div class="d-flex align-items-center mb-3">
+          <span class="section-badge-step">1</span>
+          <h6 class="fw-bold mb-0 text-dark">PSS ACTIVITY</h6>
+        </div>
+        <div class="row g-3">
+          <div class="col-md-6">
+            <label class="form-label small text-primary fw-bold">Customer Call &amp; Visit (NON SPPD)</label>
+            <input type="number" class="form-control readonly-total text-primary fw-semibold" id="actualCustomerCall"
+              min="0" value="0" readonly>
+          </div>
+          <div class="col-md-6">
+            <label class="form-label small text-primary fw-bold">Customer Visit (SPPD)</label>
+            <input type="number" class="form-control readonly-total text-primary fw-semibold" id="actualCustomerVisit"
+              min="0" value="0" readonly>
+          </div>
+        </div>
+      </div>
+
+      <!-- 2. SALES PERFORMANCE -->
+      <div class="form-section-card">
+        <div class="d-flex align-items-center mb-3">
+          <span class="section-badge-step">2</span>
+          <h6 class="fw-bold mb-0 text-dark">SALES PERFORMANCE</h6>
+        </div>
+        <div class="row g-3">
+          <div class="col-md-6">
+            <label class="form-label small text-primary fw-bold">Amount Quotation</label>
+            <div class="input-group">
+              <span class="input-group-text bg-light text-primary border-end-0 fw-bold">Rp</span>
+              <input type="text" class="form-control currency-input readonly-total text-primary border-start-0"
+                id="amountQuotation" value="0" readonly>
+            </div>
+          </div>
+          <div class="col-md-6">
+            <label class="form-label small text-primary fw-bold">Amount PO</label>
+            <div class="input-group">
+              <span class="input-group-text bg-light text-primary border-end-0 fw-bold">Rp</span>
+              <input type="text" class="form-control currency-input readonly-total text-primary border-start-0"
+                id="amountPo" value="0" readonly>
+            </div>
+          </div>
+          <div class="col-md-6">
+            <label class="form-label small text-muted">Total Amount AR YTD</label>
+            <div class="input-group">
+              <span class="input-group-text bg-light text-muted border-end-0">Rp</span>
+              <input type="text" class="form-control currency-input border-start-0" id="totalAmountArYtd" value="0"
+                required>
+            </div>
+          </div>
+          <div class="col-md-6">
+            <label class="form-label small text-muted">Total Amount AR > 30</label>
+            <div class="input-group">
+              <span class="input-group-text bg-light text-muted border-end-0">Rp</span>
+              <input type="text" class="form-control currency-input text-danger border-start-0" id="totalAmountAr90"
+                value="0" required>
+            </div>
+          </div>
+          <div class="col-md-6">
+            <label class="form-label small text-muted">Total Amount Outstanding SO</label>
+            <div class="input-group">
+              <span class="input-group-text bg-light text-muted border-end-0">Rp</span>
+              <input type="text" class="form-control currency-input border-start-0" id="totalAmountOutstandingSo"
+                value="0" required>
+            </div>
+          </div>
+          <div class="col-md-6">
+            <label class="form-label small text-muted">Revenue PTS &amp; PDS</label>
+            <div class="input-group">
+              <span class="input-group-text bg-light text-muted border-end-0">Rp</span>
+              <input type="text" class="form-control currency-input text-success border-start-0" id="revenuePtsPds"
+                value="0" required>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- 3. PART ORDERS -->
+      <div class="form-section-card">
+        <div class="d-flex align-items-center mb-3">
+          <span class="section-badge-step">3</span>
+          <h6 class="fw-bold mb-0 text-dark">PART ORDERS</h6>
+        </div>
+        <div class="row g-3">
+          <div class="col-md-6">
+            <label class="form-label small text-muted">Total Item Emergency Order</label>
+            <input type="number" class="form-control fw-semibold" id="totalItemEmergencyOrder" min="0" value="0"
+              required>
+          </div>
+          <div class="col-md-6">
+            <label class="form-label small text-muted">Total Item Stock Order</label>
+            <input type="number" class="form-control fw-semibold" id="totalItemStockOrder" min="0" value="0" required>
+          </div>
+        </div>
+      </div>
+
+      <!-- 4. LUBRICANT SALES -->
+      <div class="form-section-card">
+        <div class="d-flex align-items-center mb-3">
+          <span class="section-badge-step">4</span>
+          <h6 class="fw-bold mb-0 text-dark">LUBRICANT SALES</h6>
+        </div>
+        <div class="row g-3">
+          <div class="col-md-12">
+            <label class="form-label small text-muted">Total Amount Lubricant Sales</label>
+            <div class="input-group">
+              <span class="input-group-text bg-light text-muted border-end-0">Rp</span>
+              <input type="text" class="form-control currency-input border-start-0" id="totalAmountLubricantSales"
+                value="0" required>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Submit Button -->
+      <div class="mt-4 pt-2">
+        <button type="submit" class="btn btn-primary w-100 py-3 fw-bold shadow-sm" id="btnSubmit">
+          <i class="bi bi-cloud-arrow-up-fill me-1"></i> Simpan Data KPI Part
+        </button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<script>
+  var selectedPartPeriode = '';
+
+  const moneyFieldIds = [
+    'totalAmountArYtd',
+    'totalAmountAr90', 'totalAmountOutstandingSo', 'revenuePtsPds', 'totalAmountLubricantSales'
+  ];
+
+  moneyFieldIds.forEach(function (id) {
+    var el = document.getElementById(id);
+    if (el) {
+      el.addEventListener('input', function () {
+        el.value = formatRibuan(el.value);
+      });
+    }
+  });
+
+  function populateCabangDropdown() {
+    var select = document.getElementById('cabang');
+    if (!select) return;
+    select.innerHTML = '<option value="">-- Pilih Cabang --</option>';
+    globalPartData.allCabang.forEach(function (c) {
+      select.innerHTML += '<option value="' + c + '">' + c + '</option>';
+    });
+  }
+
+  function renderPartBulanList() {
+    var tbody = document.getElementById('tablePartBulanBody');
+    if (!tbody) return;
+    tbody.innerHTML = '';
+
+    var periodes = [...new Set(globalPartData.records.map(r => r.periode))].filter(Boolean).sort().reverse();
+    var totalCabangCount = globalPartData.allCabang.length;
+
+    if (periodes.length === 0) {
+      tbody.innerHTML = '<tr><td colspan="7" class="text-center py-4 text-muted">Belum ada data KPI part tersimpan.</td></tr>';
+      return;
+    }
+
+    periodes.forEach(function (p) {
+      var recs = globalPartData.records.filter(r => r.periode === p);
+      var quotTotal = recs.reduce((a, b) => a + (Number(b.amountQuotation) || 0), 0);
+      var poTotal = recs.reduce((a, b) => a + (Number(b.amountPo) || 0), 0);
+      var lubeTotal = recs.reduce((a, b) => a + (Number(b.totalAmountLubricantSales) || 0), 0);
+      var ptsPdsTotal = recs.reduce((a, b) => a + (Number(b.revenuePtsPds) || 0), 0);
+
+      var isComplete = recs.length === totalCabangCount && totalCabangCount > 0;
+      var badgeClass = isComplete ? 'badge-soft-success' : 'badge-soft-secondary';
+
+      var tr = document.createElement('tr');
+      tr.innerHTML = `
+        <td class="fw-bold text-dark">${formatBulanTahun(p)}</td>
+        <td>
+          <span class="${badgeClass} fw-bold">
+            ${recs.length} / ${totalCabangCount} Cabang
+          </span>
+        </td>
+        <td class="fw-semibold">Rp ${formatRibuan(quotTotal)}</td>
+        <td class="fw-bold text-primary">Rp ${formatRibuan(poTotal)}</td>
+        <td>Rp ${formatRibuan(lubeTotal)}</td>
+        <td class="fw-semibold text-success">Rp ${formatRibuan(ptsPdsTotal)}</td>
+        <td class="text-center">
+          <button class="btn btn-outline-primary btn-sm fw-semibold" onclick="showPartDetailBulan('${p}')">
+            <i class="bi bi-eye me-1"></i> Lihat Details
+          </button>
+        </td>
+      `;
+      tbody.appendChild(tr);
+    });
+  }
+
+  function calculateAER(actualCall, actualVisit) {
+    var c = Number(actualCall) || 0;
+    var v = Number(actualVisit) || 0;
+    var cRate = (c / 30) * 100;
+    var vRate = (v / 2) * 100;
+
+    function getBadge(rate) {
+      if (rate >= 100) return 'badge-soft-success';
+      if (rate >= 75) return 'badge-soft-warning';
+      return 'badge-soft-danger';
+    }
+
+    return {
+      callBadgeHtml: `<span class="${getBadge(cRate)}">${cRate.toFixed(1)}%</span>`,
+      visitBadgeHtml: `<span class="${getBadge(vRate)}">${vRate.toFixed(1)}%</span>`
+    };
+  }
+
+  function calculateHitRates(cabang, periode) {
+    var quotRecs = (typeof globalQuotData !== 'undefined' && globalQuotData && globalQuotData.records) ? globalQuotData.records : [];
+
+    var branchQuotes = quotRecs.filter(function (q) {
+      var matchCab = String(q.cabang || '').trim().toLowerCase() === String(cabang || '').trim().toLowerCase();
+      var qPeriode = q.quotationSubmit ? String(q.quotationSubmit).substring(0, 7) : '';
+      return matchCab && (qPeriode === periode);
+    });
+
+    var sumActualPart = 0, sumQuotPart = 0;
+    var sumActualLabor = 0, sumQuotLabor = 0;
+
+    branchQuotes.forEach(function (q) {
+      sumActualPart += Number(q.actualPart) || 0;
+      sumQuotPart += Number(q.quotationPart) || 0;
+      sumActualLabor += Number(q.actualLabor) || 0;
+      sumQuotLabor += Number(q.quotationLabor) || 0;
+    });
+
+    var hitPart = sumQuotPart > 0 ? (sumActualPart / sumQuotPart) * 100 : 0;
+    var hitLabor = sumQuotLabor > 0 ? (sumActualLabor / sumQuotLabor) * 100 : 0;
+
+    function getBadge(val) {
+      if (val === 0) return 'badge-soft-secondary';
+      if (val >= 100) return 'badge-soft-success';
+      if (val >= 70) return 'badge-soft-warning';
+      return 'badge-soft-danger';
+    }
+
+    return {
+      partBadgeHtml: `<span class="${getBadge(hitPart)}">${hitPart.toFixed(1)}%</span>`,
+      laborBadgeHtml: `<span class="${getBadge(hitLabor)}">${hitLabor.toFixed(1)}%</span>`
+    };
+  }
+
+  function calculateArRatio(ar90, arYtd) {
+    var val90 = Number(ar90) || 0;
+    var valYtd = Number(arYtd) || 0;
+    if (valYtd <= 0) return `<span class="badge-soft-secondary">0.0%</span>`;
+
+    var ratio = (val90 / valYtd) * 100;
+    var badgeClass = ratio <= 10 ? 'badge-soft-success' : (ratio <= 25 ? 'badge-soft-warning' : 'badge-soft-danger');
+    return `<span class="${badgeClass}">${ratio.toFixed(1)}%</span>`;
+  }
+
+  function calculateOrderRatio(emg, stk) {
+    var e = Number(emg) || 0;
+    var s = Number(stk) || 0;
+    var total = e + s;
+    if (total <= 0) return `<span class="badge-soft-secondary">0.0%</span>`;
+
+    var ratio = (e / total) * 100;
+    var badgeClass = ratio <= 20 ? 'badge-soft-success' : (ratio <= 40 ? 'badge-soft-warning' : 'badge-soft-danger');
+    return `<span class="${badgeClass}">${ratio.toFixed(1)}%</span>`;
+  }
+
+  function calculateLubeAchievement(totalQty) {
+    var qty = Number(totalQty) || 0;
+    var ratio = (qty / 42) * 100;
+    var badgeClass = ratio >= 100 ? 'badge-soft-success' : (ratio >= 70 ? 'badge-soft-warning' : 'badge-soft-danger');
+    return `<span class="${badgeClass}">${ratio.toFixed(1)}%</span>`;
+  }
+
+  function showPartDetailBulan(periode) {
+    selectedPartPeriode = periode;
+    document.getElementById('subviewPartBulan').classList.add('d-none');
+    document.getElementById('subviewPartDetail').classList.remove('d-none');
+    document.getElementById('detailPartTitle').innerText = 'Detail KPI Part - ' + formatBulanTahun(periode);
+
+    var tbody = document.getElementById('tablePartDetailBody');
+    tbody.innerHTML = '';
+    var recs = globalPartData.records.filter(r => r.periode === periode);
+
+    if (recs.length === 0) {
+      tbody.innerHTML = '<tr><td colspan="9" class="text-center py-4 text-muted">Belum ada cabang yang mengisi di periode ini.</td></tr>';
+      return;
+    }
+
+    recs.forEach(function (r) {
+      var aer = calculateAER(r.actualCustomerCall, r.actualCustomerVisit);
+      var hitRates = calculateHitRates(r.cabang, r.periode);
+      var arHtml = calculateArRatio(r.totalAmountAr90, r.totalAmountArYtd);
+      var orderHtml = calculateOrderRatio(r.totalItemEmergencyOrder, r.totalItemStockOrder);
+      var lubeHtml = calculateLubeAchievement(r.totalQtyLubricantSales);
+
+      var tr = document.createElement('tr');
+      tr.innerHTML = `
+        <td class="fw-bold text-dark text-start border-end">${r.cabang}</td>
+        <td>${aer.callBadgeHtml}</td>
+        <td class="border-end">${aer.visitBadgeHtml}</td>
+        <td>${hitRates.partBadgeHtml}</td>
+        <td class="border-end">${hitRates.laborBadgeHtml}</td>
+        <td class="border-end">${arHtml}</td>
+        <td class="border-end">${orderHtml}</td>
+        <td class="border-end">${lubeHtml}</td>
+        <td>
+          <button class="btn btn-icon-action" onclick="editSpecificPart('${r.cabang}', '${r.periode}')" title="Edit Data">
+            <i class="bi bi-pencil-square"></i>
+          </button>
+        </td>
+      `;
+      tbody.appendChild(tr);
+    });
+  }
+
+  function backToPartBulanList() {
+    document.getElementById('subviewPartBulan').classList.remove('d-none');
+    document.getElementById('subviewPartDetail').classList.add('d-none');
+  }
+
+  function openPartForm() {
+    var vDash = document.getElementById('viewDashboard');
+    var vPart = document.getElementById('viewPart');
+    var vServ = document.getElementById('viewService');
+    var vQuot = document.getElementById('viewQuotationPart');
+
+    if (vDash) vDash.classList.add('d-none');
+    if (vPart) vPart.classList.add('d-none');
+    if (vServ) vServ.classList.add('d-none');
+    if (vQuot) vQuot.classList.add('d-none');
+
+    document.getElementById('viewFormPart').classList.remove('d-none');
+    document.getElementById('alertBox').classList.add('d-none');
+
+    if (currentUser && currentUser.role !== 'admin') {
+      var cabSelect = document.getElementById('cabang');
+      cabSelect.value = currentUser.cabang;
+      cabSelect.disabled = true;
+    }
+    checkExistingPartData();
+  }
+
+  function openPartFormWithPeriode() {
+    openPartForm();
+    if (selectedPartPeriode) {
+      document.getElementById('periode').value = selectedPartPeriode;
+      checkExistingPartData();
+    }
+  }
+
+  function editSpecificPart(cabang, periode) {
+    openPartForm();
+    document.getElementById('cabang').value = cabang;
+    document.getElementById('periode').value = periode;
+    checkExistingPartData();
+  }
+
+  function closePartForm() {
+    document.getElementById('viewFormPart').classList.add('d-none');
+    document.getElementById('viewPart').classList.remove('d-none');
+    backToPartBulanList();
+  }
+
+  function syncPartQuotationAmounts(cabang, periode) {
+    var quotEl = document.getElementById('amountQuotation');
+    var poEl = document.getElementById('amountPo');
+    var callEl = document.getElementById('actualCustomerCall');
+    var visitEl = document.getElementById('actualCustomerVisit');
+    if (!quotEl || !poEl || !callEl || !visitEl) return;
+
+    if (!cabang || !periode) {
+      quotEl.value = '0';
+      poEl.value = '0';
+      callEl.value = 0;
+      visitEl.value = 0;
+      return;
+    }
+
+    var quotRecs = (typeof globalQuotData !== 'undefined' && globalQuotData && globalQuotData.records)
+      ? globalQuotData.records
+      : [];
+
+    var targetCab = String(cabang).trim().toLowerCase();
+    var targetPer = String(periode).trim();
+
+    var sumQuot = 0;
+    var sumPo = 0;
+    var countActivity = 0;
+
+    quotRecs.forEach(function (q) {
+      var qCab = String(q.cabang || '').trim().toLowerCase();
+      if (qCab !== targetCab) return;
+
+      var qSubPer = q.quotationSubmit ? String(q.quotationSubmit).substring(0, 7) : '';
+      var qPoPer = q.poDate ? String(q.poDate).substring(0, 7) : qSubPer;
+      var qAct = String(q.activity || '').trim().toLowerCase();
+
+      if (qSubPer === targetPer) {
+        sumQuot += (Number(q.quotationPart) || 0) + (Number(q.quotationLabor) || 0);
+        if (qAct === 'call' || qAct === 'visit') {
+          countActivity++;
+        }
+      }
+      if (qPoPer === targetPer) {
+        sumPo += (Number(q.actualPart) || 0) + (Number(q.actualLabor) || 0);
+      }
+    });
+
+    // Hitung jumlah SPPD unik dari tab 'sppd' yang Created At berada di bulan yang sama
+    var sppdRecs = (typeof globalSppdData !== 'undefined' && globalSppdData && globalSppdData.records)
+      ? globalSppdData.records
+      : [];
+    var uniqueSppdIds = new Set();
+
+    sppdRecs.forEach(function (s) {
+      var sCab = String(s.cabang || '').trim().toLowerCase();
+      if (sCab !== targetCab) return;
+
+      var sPer = s.createdAt ? String(s.createdAt).substring(0, 7) : (s.waktu ? String(s.waktu).substring(0, 7) : '');
+      if (sPer === targetPer && s.sppdId) {
+        uniqueSppdIds.add(String(s.sppdId).trim());
+      }
+    });
+
+    quotEl.value = formatRibuan(Math.round(sumQuot));
+    poEl.value = formatRibuan(Math.round(sumPo));
+    callEl.value = countActivity;
+    visitEl.value = uniqueSppdIds.size;
+  }
+
+  function checkExistingPartData() {
+    var cabang = document.getElementById('cabang').value;
+    var periode = document.getElementById('periode').value;
+    var syncStatus = document.getElementById('syncStatus');
+    var alertBox = document.getElementById('alertBox');
+
+    syncPartQuotationAmounts(cabang, periode);
+    if (!cabang || !periode) return;
+
+    syncStatus.className = 'badge bg-warning text-dark border px-3 py-2 rounded-pill';
+    syncStatus.innerText = 'Cek data...';
+
+    google.script.run.withSuccessHandler(function (res) {
+      if (res.found) {
+        syncStatus.className = 'badge bg-info text-white border px-3 py-2 rounded-pill';
+        syncStatus.innerText = 'Mode Edit (Data Ada)';
+
+        alertBox.className = 'alert alert-info py-2 small rounded-3';
+        alertBox.innerText = 'Ditemukan data untuk ' + cabang + ' (' + formatBulanTahun(periode) + '). Form terisi otomatis.';
+        alertBox.classList.remove('d-none');
+
+        document.getElementById('totalAmountArYtd').value = formatRibuan(res.totalAmountArYtd);
+        document.getElementById('totalAmountAr90').value = formatRibuan(res.totalAmountAr90);
+        document.getElementById('totalAmountOutstandingSo').value = formatRibuan(res.totalAmountOutstandingSo);
+        document.getElementById('revenuePtsPds').value = formatRibuan(res.revenuePtsPds);
+        document.getElementById('totalItemEmergencyOrder').value = res.totalItemEmergencyOrder || 0;
+        document.getElementById('totalItemStockOrder').value = res.totalItemStockOrder || 0;
+        document.getElementById('totalAmountLubricantSales').value = formatRibuan(res.totalAmountLubricantSales);
+        syncPartQuotationAmounts(cabang, periode);
+      } else {
+        syncStatus.className = 'badge bg-success text-white border px-3 py-2 rounded-pill';
+        syncStatus.innerText = 'Data Baru';
+        alertBox.classList.add('d-none');
+
+        moneyFieldIds.forEach(id => document.getElementById(id).value = '0');
+        document.getElementById('totalItemEmergencyOrder').value = 0;
+        document.getElementById('totalItemStockOrder').value = 0;
+        syncPartQuotationAmounts(cabang, periode);
+      }
+    }).getExistingPartData(cabang, periode);
+  }
+
+  document.getElementById('kpiPartForm').addEventListener('submit', function (e) {
+    e.preventDefault();
+    var btn = document.getElementById('btnSubmit');
+    btn.disabled = true;
+    btn.innerHTML = '<span class="spinner-border spinner-border-sm me-2"></span>Menyimpan ke Google Sheet...';
+
+    var payload = {
+      cabang: document.getElementById('cabang').value,
+      periode: document.getElementById('periode').value,
+      actualCustomerCall: document.getElementById('actualCustomerCall').value,
+      actualCustomerVisit: document.getElementById('actualCustomerVisit').value,
+      amountQuotation: unformatRibuan(document.getElementById('amountQuotation').value),
+      amountPo: unformatRibuan(document.getElementById('amountPo').value),
+      totalAmountArYtd: unformatRibuan(document.getElementById('totalAmountArYtd').value),
+      totalAmountAr90: unformatRibuan(document.getElementById('totalAmountAr90').value),
+      totalAmountOutstandingSo: unformatRibuan(document.getElementById('totalAmountOutstandingSo').value),
+      revenuePtsPds: unformatRibuan(document.getElementById('revenuePtsPds').value),
+      totalItemEmergencyOrder: document.getElementById('totalItemEmergencyOrder').value,
+      totalItemStockOrder: document.getElementById('totalItemStockOrder').value,
+      totalAmountLubricantSales: unformatRibuan(document.getElementById('totalAmountLubricantSales').value),
+      hyGardDrum: 0,
+      hyGardPail: 0,
+      plus50iiDrum: 0,
+      plus50iiPail: 0,
+      keepCleanBotol: 0,
+      coolantPail: 0,
+      inputtedBy: (currentUser ? currentUser.username : 'guest')
+    };
+
+    google.script.run.withSuccessHandler(function (res) {
+      var alertBox = document.getElementById('alertBox');
+      alertBox.className = 'alert alert-success py-2 rounded-3';
+      alertBox.innerText = res;
+      alertBox.classList.remove('d-none');
+      btn.disabled = false;
+      btn.innerHTML = '<i class="bi bi-cloud-arrow-up-fill me-1"></i> Simpan Data KPI Part';
+
+      initData(function () {
+        setTimeout(function () {
+          closePartForm();
+        }, 1200);
+      });
+    }).savePartData(payload);
+  });
+</script>

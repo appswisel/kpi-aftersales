@@ -1,0 +1,657 @@
+<style>
+    .table-responsive-serv {
+        width: 100%;
+        overflow-x: auto;
+        -webkit-overflow-scrolling: touch;
+    }
+
+    .table-kpi-service {
+        width: 100%;
+        table-layout: auto;
+    }
+
+    .metric-stack-row {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 8px;
+        padding: 2px 0;
+    }
+
+    .metric-stack-label {
+        font-size: 0.74rem;
+        font-weight: 600;
+        color: var(--text-muted);
+    }
+</style>
+
+<div id="viewService" class="d-none">
+
+    <!-- ================= SUBVIEW: TABEL KPI SERVICE UTAMA ================= -->
+    <div id="subviewServiceMain">
+        <div class="d-flex justify-content-between align-items-center mb-4 flex-wrap gap-3">
+            <div>
+                <div class="d-flex align-items-center gap-2 mb-1">
+                    <span class="badge badge-service-tag"><i class="bi bi-wrench-adjustable-circle me-1"></i> DIVISI
+                        SERVICE</span>
+                </div>
+                <h3 class="page-title">Dashboard KPI Service</h3>
+                <p class="text-muted small mb-0">Rangkuman kinerja aftersales service dan mekanik per cabang
+                </p>
+            </div>
+
+            <div class="d-flex align-items-center gap-2 flex-wrap">
+                <!-- Filter Bulan (Default Bulan Berjalan) -->
+                <div class="input-group input-group-sm" style="width: auto;">
+                    <span class="input-group-text bg-white fw-bold text-muted"><i class="bi bi-calendar3"></i></span>
+                    <input type="month" id="filterServicePeriode" class="form-control fw-bold bg-white"
+                        onchange="renderServiceKpiTable()" title="Filter Periode Bulan">
+                    <button class="btn btn-outline-secondary fw-semibold" type="button"
+                        onclick="clearServicePeriodeFilter()" title="Tampilkan Semua Bulan">
+                        Semua
+                    </button>
+                </div>
+
+                <button class="btn btn-primary fw-bold shadow-sm px-3 py-2 text-nowrap btn-mobile-full"
+                    onclick="openServiceForm()">
+                    <i class="bi bi-plus-circle me-1"></i> Input Data Service
+                </button>
+            </div>
+        </div>
+
+        <!-- Tabel KPI Service Padat (Zero Horizontal Scroll di Desktop) -->
+        <div class="saas-card overflow-hidden">
+            <div class="table-responsive-serv">
+                <table class="table table-bordered table-saas table-kpi-service align-middle mb-0">
+                    <thead>
+                        <tr>
+                            <th class="text-start" style="width: 15%;">Cabang & Periode</th>
+                            <th style="width: 18%;">Retention & PPM Hit</th>
+                            <th class="text-center" style="width: 11%;">Labor<br>Productivity<br>(min. 70%)</th>
+                            <th class="text-center" style="width: 11%;">Labor<br>Utilization<br>(min. 80%)</th>
+                            <th class="text-center" style="width: 11%;">Labor<br>Effectivity<br>(min. 100%)</th>
+                            <th style="width: 28%;">Recovery Rate, WIP & PPM/Expert</th>
+                            <th class="text-center" style="width: 6%;">Aksi</th>
+                        </tr>
+                    </thead>
+                    <tbody id="tableServiceKpiBody">
+                        <tr>
+                            <td colspan="7" class="text-center py-4 text-muted fw-semibold">Memuat data KPI service...
+                            </td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+</div>
+
+<!-- ================= FORM INPUT DATA SERVICE ================= -->
+<div id="viewFormService" class="d-none">
+    <div class="saas-card p-3 p-md-5 mx-auto" style="max-width: 900px;">
+
+        <div class="d-flex justify-content-between align-items-center mb-4 border-bottom pb-3">
+            <div>
+                <button class="btn btn-outline-secondary btn-sm mb-2 fw-semibold" onclick="closeServiceForm()">
+                    <i class="bi bi-arrow-left me-1"></i> Batal & Kembali
+                </button>
+                <div class="d-flex align-items-center gap-2">
+                    <span class="badge badge-service-tag"><i class="bi bi-wrench-adjustable-circle me-1"></i> DIVISI
+                        SERVICE</span>
+                    <h4 class="fw-bold mb-0 text-dark">Form Input Data Aftersales Service</h4>
+                </div>
+            </div>
+            <span id="syncStatusService" class="badge bg-light text-muted border px-3 py-2 rounded-pill">Siap</span>
+        </div>
+
+        <div id="alertServiceBox" class="alert d-none rounded-3 fw-semibold"></div>
+
+        <form id="kpiServiceForm">
+            <!-- Pengaturan Cabang & Periode -->
+            <div class="p-3 bg-light rounded-3 border mb-4">
+                <div class="row g-3">
+                    <div class="col-md-6">
+                        <label class="form-label form-label-caps">Pilih Cabang</label>
+                        <select class="form-select fw-semibold" id="s_cabang" required
+                            onchange="checkExistingServiceData()">
+                            <option value="">Memuat cabang...</option>
+                        </select>
+                    </div>
+                    <div class="col-md-6">
+                        <label class="form-label form-label-caps">Periode (Bulan &amp; Tahun)</label>
+                        <input type="month" class="form-control fw-semibold" id="s_periode" required
+                            onchange="checkExistingServiceData()">
+                    </div>
+                </div>
+            </div>
+
+            <!-- 1. UNIT POPULATION & FREE PM -->
+            <div class="form-section-card">
+                <div class="d-flex align-items-center mb-3">
+                    <span class="section-badge-step">1</span>
+                    <h6 class="fw-bold mb-0 text-dark">UNIT POPULATION & FREE PM</h6>
+                </div>
+                <div class="row g-3">
+                    <div class="col-md-4">
+                        <label class="form-label small text-muted fw-bold">Unit Active (Populasi Unit)</label>
+                        <input type="number" class="form-control fw-semibold" id="s_unitActive" min="0"
+                            placeholder="Contoh: 125 (Total unit aktif)" oninput="calculateServiceAutoFields()"
+                            required>
+                    </div>
+                    <div class="col-md-4">
+                        <label class="form-label small text-primary fw-bold">Total Potential Sold Hours (× 4)</label>
+                        <input type="number" class="form-control readonly-calc text-primary"
+                            id="s_totalServicePotential" value="0" readonly>
+                    </div>
+                    <div class="col-md-4">
+                        <label class="form-label small text-muted fw-bold">Free PM Available</label>
+                        <input type="number" class="form-control fw-semibold" id="s_unitFreePmAvailable" min="0"
+                            placeholder="Contoh: 20 (Jadwal Free PM)" oninput="calculateServiceAutoFields()" required>
+                    </div>
+                    <div class="col-md-6">
+                        <label class="form-label small text-muted fw-bold">Unit Free PM Execution</label>
+                        <input type="number" class="form-control fw-semibold" id="s_unitFreePmExecution" min="0"
+                            placeholder="Contoh: 18 (Unit selesai dikerjakan)" oninput="calculateServiceAutoFields()"
+                            required>
+                    </div>
+                    <div class="col-md-6">
+                        <label class="form-label small text-primary fw-bold">Unit Free PM Execution Rate</label>
+                        <input type="text" class="form-control readonly-calc text-primary"
+                            id="s_unitFreePmExecutionRate" value="0.0%" readonly>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 2. PPM (PERIODIC PREVENTIVE MAINTENANCE) -->
+            <div class="form-section-card">
+                <div class="d-flex align-items-center mb-3">
+                    <span class="section-badge-step">2</span>
+                    <h6 class="fw-bold mb-0 text-dark">PPM PERFORMANCE</h6>
+                </div>
+                <div class="row g-3">
+                    <div class="col-md-4">
+                        <label class="form-label small text-muted fw-bold">PPM Quotation</label>
+                        <div class="input-group">
+                            <span class="input-group-text bg-light text-muted border-end-0">Rp</span>
+                            <input type="text" class="form-control service-money border-start-0 fw-semibold"
+                                id="s_ppmQuotation" placeholder="Contoh: 150.000.000" required>
+                        </div>
+                    </div>
+                    <div class="col-md-4">
+                        <label class="form-label small text-muted fw-bold">PPM PO</label>
+                        <div class="input-group">
+                            <span class="input-group-text bg-light text-muted border-end-0">Rp</span>
+                            <input type="text"
+                                class="form-control service-money text-primary border-start-0 fw-semibold" id="s_ppmPo"
+                                placeholder="Contoh: 120.000.000" required>
+                        </div>
+                    </div>
+                    <div class="col-md-4">
+                        <label class="form-label small text-muted fw-bold">PPM Execution (Unit)</label>
+                        <input type="number" class="form-control fw-semibold" id="s_ppmInvoiced" min="0"
+                            placeholder="Contoh: 15" required>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 3. WORK ORDER (WO) -->
+            <div class="form-section-card">
+                <div class="d-flex align-items-center mb-3">
+                    <span class="section-badge-step">3</span>
+                    <h6 class="fw-bold mb-0 text-dark">WORK ORDER (WO)</h6>
+                </div>
+                <div class="row g-3">
+                    <div class="col-md-4">
+                        <label class="form-label small text-muted fw-bold">WO Outstanding</label>
+                        <input type="number" class="form-control fw-semibold" id="s_woOutstanding" min="0"
+                            placeholder="Contoh: 8 (WO Outstanding)" required>
+                    </div>
+                    <div class="col-md-4">
+                        <label class="form-label small text-muted fw-bold">WO Closed / Invoiced</label>
+                        <input type="number" class="form-control fw-semibold" id="s_woClosedInvoiced" min="0"
+                            placeholder="Contoh: 45 (WO Selesai)" required>
+                    </div>
+                    <div class="col-md-4">
+                        <label class="form-label small text-muted fw-bold">Total Closed / Invoiced (Hours)</label>
+                        <input type="number" class="form-control fw-semibold" id="s_totalClosedInvoiced" min="0"
+                            placeholder="Contoh: 320 (Hours)" oninput="calculateServiceAutoFields()" required>
+                    </div>
+                    <div class="col-md-6">
+                        <label class="form-label small text-muted fw-bold">Total WIP (Hours)</label>
+                        <input type="number" class="form-control fw-semibold" id="s_totalWip" min="0"
+                            placeholder="Contoh: 12 (Hours)" required>
+                    </div>
+                    <div class="col-md-6">
+                        <label class="form-label small text-muted fw-bold">Total JTC Actual (Hours)</label>
+                        <input type="number" class="form-control fw-semibold" id="s_totalJtcClosedInvoiced" min="0"
+                            placeholder="Contoh: 40 (Job Time Card)" required>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 4. MECHANIC CAPACITY & LABOR REVENUE -->
+            <div class="form-section-card">
+                <div class="d-flex align-items-center mb-3">
+                    <span class="section-badge-step">4</span>
+                    <h6 class="fw-bold mb-0 text-dark">MECHANIC AVAILABILITY & LABOR REVENUE</h6>
+                </div>
+                <div class="row g-3">
+                    <div class="col-md-4">
+                        <label class="form-label small text-muted fw-bold">Total of Mechanics (Orang)</label>
+                        <input type="number" class="form-control fw-semibold" id="s_totalOfMechanics" min="0"
+                            placeholder="Contoh: 10 (Jumlah mekanik)" oninput="calculateServiceAutoFields()" required>
+                    </div>
+                    <div class="col-md-4">
+                        <label class="form-label small text-primary fw-bold">Total Mechanic Availability</label>
+                        <input type="number" class="form-control readonly-calc text-primary"
+                            id="s_totalMechanicAvailability" value="0" readonly>
+                    </div>
+                    <div class="col-md-4">
+                        <label class="form-label small text-primary fw-bold">Avg Mechanic Availability</label>
+                        <input type="number" class="form-control readonly-calc text-primary"
+                            id="s_averageMechanicAvailability" value="0" readonly>
+                    </div>
+                    <div class="col-md-6">
+                        <label class="form-label small text-muted fw-bold">Labor Revenue</label>
+                        <div class="input-group">
+                            <span class="input-group-text bg-light text-muted border-end-0">Rp</span>
+                            <input type="text" class="form-control service-money text-success border-start-0 fw-bold"
+                                id="s_labourRevenue" placeholder="Contoh: 250.000.000"
+                                oninput="calculateServiceAutoFields()" required>
+                        </div>
+                    </div>
+                    <div class="col-md-6">
+                        <label class="form-label small text-muted fw-bold">Revenue Warranty</label>
+                        <div class="input-group">
+                            <span class="input-group-text bg-light text-muted border-end-0">Rp</span>
+                            <input type="text" class="form-control service-money text-success border-start-0 fw-bold"
+                                id="s_revenueWarranty" placeholder="Contoh: 50.000.000" required>
+                        </div>
+                    </div>
+                    <!-- <div class="col-md-6">
+                        <label class="form-label small text-primary fw-bold">Avg Hourly Labor Revenue</label>
+                        <div class="input-group">
+                            <span class="input-group-text bg-light text-primary border-end-0 fw-bold">Rp</span>
+                            <input type="text" class="form-control readonly-calc text-primary border-start-0"
+                                id="s_averageHourlyLabourRevenue" value="0" readonly>
+                        </div>
+                    </div> -->
+                </div>
+            </div>
+
+            <!-- 5. QUALITY & REWORK -->
+            <div class="form-section-card">
+                <div class="d-flex align-items-center mb-3">
+                    <span class="section-badge-step">5</span>
+                    <h6 class="fw-bold mb-0 text-dark">QUALITY & REWORK</h6>
+                </div>
+                <div class="row g-3">
+                    <div class="col-md-6">
+                        <label class="form-label small text-muted fw-bold">Total Rework (Jumlah Kasus)</label>
+                        <input type="number" class="form-control fw-semibold" id="s_totalRework" min="0"
+                            placeholder="Contoh: 0 (Isi 0 jika tidak ada)" required>
+                    </div>
+                    <div class="col-md-6">
+                        <label class="form-label small text-muted fw-bold">Rework Cost</label>
+                        <div class="input-group">
+                            <span class="input-group-text bg-light text-muted border-end-0">Rp</span>
+                            <input type="text" class="form-control service-money text-danger border-start-0 fw-semibold"
+                                id="s_reworkRevenue" placeholder="Contoh: 0 (Nominal rework)" required>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Submit Button -->
+            <div class="mt-4 pt-2">
+                <button type="submit" class="btn btn-primary w-100 py-3 fw-bold shadow-sm" id="btnSubmitService">
+                    <i class="bi bi-cloud-arrow-up-fill me-1"></i> Simpan Data Service
+                </button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<script>
+    var globalServiceData = { records: [], allCabang: [] };
+
+    const serviceMoneyIds = ['s_ppmQuotation', 's_ppmPo', 's_labourRevenue', 's_revenueWarranty', 's_reworkRevenue'];
+
+    serviceMoneyIds.forEach(function (id) {
+        var el = document.getElementById(id);
+        if (el) {
+            el.addEventListener('input', function () {
+                el.value = formatRibuan(el.value);
+                if (id === 's_labourRevenue') calculateServiceAutoFields();
+            });
+        }
+    });
+
+    function calculateServiceAutoFields() {
+        var unitAct = parseFloat(document.getElementById('s_unitActive').value) || 0;
+        document.getElementById('s_totalServicePotential').value = unitAct * 4;
+
+        var pmAvail = parseFloat(document.getElementById('s_unitFreePmAvailable').value) || 0;
+        var pmExec = parseFloat(document.getElementById('s_unitFreePmExecution').value) || 0;
+        var pmRate = pmAvail > 0 ? ((pmExec / pmAvail) * 100).toFixed(1) + '%' : '0.0%';
+        document.getElementById('s_unitFreePmExecutionRate').value = pmRate;
+
+        var mechanics = parseFloat(document.getElementById('s_totalOfMechanics').value) || 0;
+        var totalAvail = mechanics * 160;
+        var avgAvail = mechanics > 0 ? Math.round(totalAvail / mechanics) : 0;
+        document.getElementById('s_totalMechanicAvailability').value = totalAvail;
+        document.getElementById('s_averageMechanicAvailability').value = avgAvail;
+
+        var labourRev = unformatRibuan(document.getElementById('s_labourRevenue').value) || 0;
+        var closedInv = parseFloat(document.getElementById('s_totalClosedInvoiced').value) || 0;
+        var avgHourly = closedInv > 0 ? Math.round(labourRev / closedInv) : 0;
+        document.getElementById('s_averageHourlyLabourRevenue').value = formatRibuan(avgHourly);
+    }
+
+    function getCurrentMonthPeriode() {
+        var now = new Date();
+        return now.getFullYear() + '-' + String(now.getMonth() + 1).padStart(2, '0');
+    }
+
+    function loadServiceModule() {
+        var filterEl = document.getElementById('filterServicePeriode');
+        if (filterEl && !filterEl.dataset.initialized) {
+            filterEl.value = getCurrentMonthPeriode();
+            filterEl.dataset.initialized = 'true';
+        }
+
+        google.script.run.withSuccessHandler(function (res) {
+            globalServiceData = res || { records: [], allCabang: [] };
+            populateServiceCabangDropdown();
+            renderServiceKpiTable();
+            if (typeof populatePeriodeFilters === 'function') populatePeriodeFilters();
+            if (typeof renderDashboard === 'function') renderDashboard();
+        }).getServiceData();
+    }
+
+    function clearServicePeriodeFilter() {
+        var filterEl = document.getElementById('filterServicePeriode');
+        if (filterEl) filterEl.value = '';
+        renderServiceKpiTable();
+    }
+
+    function populateServiceCabangDropdown() {
+        var select = document.getElementById('s_cabang');
+        if (!select) return;
+        select.innerHTML = '<option value="">-- Pilih Cabang --</option>';
+        (globalServiceData.allCabang || []).forEach(function (c) {
+            select.innerHTML += '<option value="' + c + '">' + c + '</option>';
+        });
+    }
+
+    function renderServiceKpiTable() {
+        var tbody = document.getElementById('tableServiceKpiBody');
+        if (!tbody) return;
+        tbody.innerHTML = '';
+
+        var filterPer = document.getElementById('filterServicePeriode') ? document.getElementById('filterServicePeriode').value : '';
+        var recs = (globalServiceData.records || []).slice();
+
+        if (filterPer) {
+            recs = recs.filter(r => r.periode === filterPer);
+        }
+
+        if (typeof currentUser !== 'undefined' && currentUser && currentUser.role !== 'admin') {
+            recs = recs.filter(r => String(r.cabang).trim().toLowerCase() === String(currentUser.cabang).trim().toLowerCase());
+        }
+
+        recs.sort(function (a, b) {
+            if (a.periode !== b.periode) return b.periode.localeCompare(a.periode);
+            return a.cabang.localeCompare(b.cabang);
+        });
+
+        if (recs.length === 0) {
+            var msg = filterPer
+                ? 'Belum ada data KPI service untuk periode <strong>' + formatBulanTahun(filterPer) + '</strong>.'
+                : 'Belum ada data KPI service tersimpan.';
+            tbody.innerHTML = '<tr><td colspan="7" class="text-center py-4 text-muted">' + msg + '</td></tr>';
+            return;
+        }
+
+        recs.forEach(function (r) {
+            var unitActive = Number(r.unitActive) || 0;
+            var servicePotential = (Number(r.totalServicePotential) > 0) ? Number(r.totalServicePotential) : (unitActive * 4);
+            var closedInv = Number(r.totalClosedInvoiced) || 0;
+            var ppmQuot = Number(r.ppmQuotation) || 0;
+            var ppmPo = Number(r.ppmPo) || 0;
+            var mechanics = Number(r.totalOfMechanics) || 0;
+            var mechAvail = (Number(r.totalMechanicAvailability) > 0) ? Number(r.totalMechanicAvailability) : (mechanics * 173);
+            var jtcClosed = Number(r.totalJtcClosedInvoiced) || 0;
+            var wip = Number(r.totalWip) || 0;
+            var labourRev = Number(r.labourRevenue) || 0;
+            var ppmExec = Number(r.ppmInvoiced) || 0;
+
+            // 1. Service Return / Customer Retention = Total Closed / Invoiced / Total Service Potential
+            var serviceReturnPct = servicePotential > 0 ? ((closedInv / servicePotential) * 100) : 0;
+
+            // 2. PPM Hit Rate = PPM PO / PPM Quotation
+            var ppmHitRatePct = ppmQuot > 0 ? ((ppmPo / ppmQuot) * 100) : 0;
+
+            // 3. Labour Productivity = Total Closed / Invoiced / Total Mechanic Availability
+            var labourProdPct = mechAvail > 0 ? ((closedInv / mechAvail) * 100) : 0;
+
+            // 4. Labour Utilization = Total JTC Closed / Invoiced / Total Mechanic Availability
+            var labourUtilPct = mechAvail > 0 ? ((jtcClosed / mechAvail) * 100) : 0;
+
+            // 5. Labour Efficiency = Total Closed / Invoiced / (Total JTC Closed / Invoiced - Total WIP)
+            var effDenominator = jtcClosed - wip;
+            var labourEffPct = effDenominator > 0 ? ((closedInv / effDenominator) * 100) : 0;
+
+            // 6. Labour Recovery Rate (price Rp) = Labour Revenue / Total Mechanic Availability
+            var labourRecoveryRp = mechAvail > 0 ? Math.round(labourRev / mechAvail) : 0;
+
+            // 7. Work In Progress (decimal) = Total WIP / (Total of Mechanics * 8)
+            var wipDenominator = mechanics * 8;
+            var wipDecimal = wipDenominator > 0 ? (wip / wipDenominator) : 0;
+
+            // 8. PPM/Expert Check Penetration = PPM Execution (Unit) / 10
+            var expertCheckPct = (ppmExec / 10) * 100;
+
+            var retBadge = serviceReturnPct >= 70 ? 'badge-soft-success' : (serviceReturnPct >= 50 ? 'badge-soft-warning' : 'badge-soft-danger');
+            var ppmBadge = ppmHitRatePct >= 70 ? 'badge-soft-success' : (ppmHitRatePct >= 50 ? 'badge-soft-warning' : 'badge-soft-danger');
+            var prodBadge = labourProdPct >= 70 ? 'badge-soft-success' : (labourProdPct >= 60 ? 'badge-soft-warning' : 'badge-soft-danger');
+            var utilBadge = labourUtilPct >= 80 ? 'badge-soft-success' : (labourUtilPct >= 60 ? 'badge-soft-warning' : 'badge-soft-danger');
+            var effBadge = labourEffPct >= 100 ? 'badge-soft-success' : (labourEffPct >= 80 ? 'badge-soft-warning' : 'badge-soft-danger');
+            var expBadge = expertCheckPct >= 80 ? 'badge-soft-success' : (expertCheckPct >= 60 ? 'badge-soft-warning' : 'badge-soft-danger');
+            var wipBadge = wipDecimal <= 5.0 ? 'badge-soft-success' : (wipDecimal > 5.0 ? 'badge-soft-warning' : 'badge-soft-danger');
+
+            var tr = document.createElement('tr');
+            tr.innerHTML = `
+                <td class="text-start">
+                    <div class="fw-bold text-dark" style="font-size: 0.9rem;">${r.cabang}</div>
+                    <div class="small text-muted fw-semibold"><i class="bi bi-calendar2-event me-1"></i>${formatBulanTahun(r.periode)}</div>
+                </td>
+                <td>
+                    <div class="metric-stack-row">
+                        <span class="metric-stack-label">Svc Return:</span>
+                        <span class="${retBadge}">${serviceReturnPct.toFixed(1)}%</span>
+                    </div>
+                    <div class="metric-stack-row mt-1">
+                        <span class="metric-stack-label">PPM Hit Rate:</span>
+                        <span class="${ppmBadge}">${ppmHitRatePct.toFixed(1)}%</span>
+                    </div>
+                </td>
+                <td class="text-center">
+                    <span class="${prodBadge}" style="font-size: 0.84rem; padding: 5px 12px;">${labourProdPct.toFixed(1)}%</span>
+                </td>
+                <td class="text-center">
+                    <span class="${utilBadge}" style="font-size: 0.84rem; padding: 5px 12px;">${labourUtilPct.toFixed(1)}%</span>
+                </td>
+                <td class="text-center">
+                    <span class="${effBadge}" style="font-size: 0.84rem; padding: 5px 12px;">${labourEffPct.toFixed(1)}%</span>
+                </td>
+                <td>
+                    <div class="metric-stack-row">
+                        <span class="metric-stack-label">Labor Recovery Rate:</span>
+                        <span class="fw-bold text-dark" style="font-size: 0.82rem;">Rp ${formatRibuan(labourRecoveryRp)}</span>
+                    </div>
+                    <div class="metric-stack-row">
+                        <span class="metric-stack-label">WIP (days):</span>
+                        <span class="badge-soft-secondary text-dark">${wipDecimal.toFixed(2)}</span>
+                    </div>
+                    <div class="metric-stack-row">
+                        <span class="metric-stack-label">PPM Execution (Unit):</span>
+                        <span class="${expBadge}">${expertCheckPct.toFixed(1)}%</span>
+                    </div>
+                </td>
+                <td class="text-center">
+                    <button class="btn btn-icon-action" onclick="editSpecificService('${r.cabang}', '${r.periode}')" title="Edit Data">
+                        <i class="bi bi-pencil-square"></i>
+                    </button>
+                </td>
+            `;
+            tbody.appendChild(tr);
+        });
+    }
+
+    function openServiceForm() {
+        var vDash = document.getElementById('viewDashboard');
+        var vPart = document.getElementById('viewPart');
+        var vServ = document.getElementById('viewService');
+        var vQuot = document.getElementById('viewQuotation');
+
+        if (vDash) vDash.classList.add('d-none');
+        if (vPart) vPart.classList.add('d-none');
+        if (vServ) vServ.classList.add('d-none');
+        if (vQuot) vQuot.classList.add('d-none');
+
+        document.getElementById('viewFormService').classList.remove('d-none');
+        document.getElementById('alertServiceBox').classList.add('d-none');
+
+        var filterPer = document.getElementById('filterServicePeriode') ? document.getElementById('filterServicePeriode').value : '';
+        if (filterPer) {
+            document.getElementById('s_periode').value = filterPer;
+        } else if (!document.getElementById('s_periode').value) {
+            document.getElementById('s_periode').value = getCurrentMonthPeriode();
+        }
+
+        if (currentUser && currentUser.role !== 'admin') {
+            var cabSelect = document.getElementById('s_cabang');
+            cabSelect.value = currentUser.cabang;
+            cabSelect.disabled = true;
+        }
+        checkExistingServiceData();
+    }
+
+    function editSpecificService(cabang, periode) {
+        openServiceForm();
+        document.getElementById('s_cabang').value = cabang;
+        document.getElementById('s_periode').value = periode;
+        checkExistingServiceData();
+    }
+
+    function closeServiceForm() {
+        document.getElementById('viewFormService').classList.add('d-none');
+        document.getElementById('viewService').classList.remove('d-none');
+        renderServiceKpiTable();
+    }
+
+    function checkExistingServiceData() {
+        var cabang = document.getElementById('s_cabang').value;
+        var periode = document.getElementById('s_periode').value;
+        var syncStatus = document.getElementById('syncStatusService');
+        var alertBox = document.getElementById('alertServiceBox');
+
+        if (!cabang || !periode) return;
+
+        syncStatus.className = 'badge bg-warning text-dark border px-3 py-2 rounded-pill';
+        syncStatus.innerText = 'Cek data...';
+
+        google.script.run.withSuccessHandler(function (res) {
+            if (res && res.found) {
+                syncStatus.className = 'badge bg-info text-white border px-3 py-2 rounded-pill';
+                syncStatus.innerText = 'Mode Edit (Data Ada)';
+
+                alertBox.className = 'alert alert-info py-2 small rounded-3';
+                alertBox.innerText = 'Ditemukan data untuk ' + cabang + ' (' + formatBulanTahun(periode) + '). Form terisi otomatis.';
+                alertBox.classList.remove('d-none');
+
+                document.getElementById('s_unitActive').value = res.unitActive || 0;
+                document.getElementById('s_unitFreePmAvailable').value = res.unitFreePmAvailable || 0;
+                document.getElementById('s_unitFreePmExecution').value = res.unitFreePmExecution || 0;
+                document.getElementById('s_ppmQuotation').value = formatRibuan(res.ppmQuotation);
+                document.getElementById('s_ppmPo').value = formatRibuan(res.ppmPo);
+                document.getElementById('s_ppmInvoiced').value = res.ppmInvoiced || 0;
+                document.getElementById('s_woOutstanding').value = res.woOutstanding || 0;
+                document.getElementById('s_woClosedInvoiced').value = res.woClosedInvoiced || 0;
+                document.getElementById('s_totalOfMechanics').value = res.totalOfMechanics || 0;
+                document.getElementById('s_labourRevenue').value = formatRibuan(res.labourRevenue);
+                document.getElementById('s_revenueWarranty').value = formatRibuan(res.revenueWarranty);
+                document.getElementById('s_totalClosedInvoiced').value = res.totalClosedInvoiced || 0;
+                document.getElementById('s_totalWip').value = res.totalWip || 0;
+                document.getElementById('s_totalJtcClosedInvoiced').value = res.totalJtcClosedInvoiced || 0;
+                document.getElementById('s_totalRework').value = res.totalRework || 0;
+                document.getElementById('s_reworkRevenue').value = formatRibuan(res.reworkRevenue);
+
+                calculateServiceAutoFields();
+            } else {
+                syncStatus.className = 'badge bg-success text-white border px-3 py-2 rounded-pill';
+                syncStatus.innerText = 'Data Baru';
+                alertBox.classList.add('d-none');
+
+                var inputIds = [
+                    's_unitActive', 's_unitFreePmAvailable', 's_unitFreePmExecution',
+                    's_ppmQuotation', 's_ppmPo', 's_ppmInvoiced',
+                    's_woOutstanding', 's_woClosedInvoiced', 's_totalOfMechanics',
+                    's_labourRevenue', 's_revenueWarranty', 's_totalClosedInvoiced', 's_totalWip',
+                    's_totalJtcClosedInvoiced',
+                    's_totalRework', 's_reworkRevenue'
+                ];
+                inputIds.forEach(function (id) {
+                    var el = document.getElementById(id);
+                    if (el) el.value = '';
+                });
+                calculateServiceAutoFields();
+            }
+        }).getExistingServiceData(cabang, periode);
+    }
+
+    document.getElementById('kpiServiceForm').addEventListener('submit', function (e) {
+        e.preventDefault();
+        var btn = document.getElementById('btnSubmitService');
+        btn.disabled = true;
+        btn.innerHTML = '<span class="spinner-border spinner-border-sm me-2"></span>Menyimpan ke Google Sheet...';
+
+        var payload = {
+            cabang: document.getElementById('s_cabang').value,
+            periode: document.getElementById('s_periode').value,
+            unitActive: document.getElementById('s_unitActive').value,
+            unitFreePmAvailable: document.getElementById('s_unitFreePmAvailable').value,
+            unitFreePmExecution: document.getElementById('s_unitFreePmExecution').value,
+            ppmQuotation: unformatRibuan(document.getElementById('s_ppmQuotation').value),
+            ppmPo: unformatRibuan(document.getElementById('s_ppmPo').value),
+            ppmInvoiced: document.getElementById('s_ppmInvoiced').value,
+            woOutstanding: document.getElementById('s_woOutstanding').value,
+            woClosedInvoiced: document.getElementById('s_woClosedInvoiced').value,
+            totalOfMechanics: document.getElementById('s_totalOfMechanics').value,
+            labourRevenue: unformatRibuan(document.getElementById('s_labourRevenue').value),
+            revenueWarranty: unformatRibuan(document.getElementById('s_revenueWarranty').value),
+            totalClosedInvoiced: document.getElementById('s_totalClosedInvoiced').value,
+            totalWip: document.getElementById('s_totalWip').value,
+            totalJtcClosedInvoiced: document.getElementById('s_totalJtcClosedInvoiced').value,
+            totalRework: document.getElementById('s_totalRework').value,
+            reworkRevenue: unformatRibuan(document.getElementById('s_reworkRevenue').value),
+            inputtedBy: (currentUser ? currentUser.username : 'guest')
+        };
+
+        google.script.run.withSuccessHandler(function (res) {
+            var alertBox = document.getElementById('alertServiceBox');
+            alertBox.className = 'alert alert-success py-2 rounded-3';
+            alertBox.innerText = res;
+            alertBox.classList.remove('d-none');
+            btn.disabled = false;
+            btn.innerHTML = '<i class="bi bi-cloud-arrow-up-fill me-1"></i> Simpan Data Service';
+
+            loadServiceModule();
+            setTimeout(function () {
+                closeServiceForm();
+            }, 1200);
+        }).saveServiceData(payload);
+    });
+</script>

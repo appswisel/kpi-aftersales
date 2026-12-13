@@ -1,0 +1,784 @@
+<style>
+  /* Pipeline Summary Card */
+  .quot-stat-card {
+    background: #ffffff;
+    border: 1px solid var(--border-color);
+    border-radius: var(--radius-card);
+    padding: 16px 18px;
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    box-shadow: var(--shadow-card);
+    transition: transform 0.2s ease, box-shadow 0.2s ease;
+  }
+
+  .quot-stat-card:hover {
+    transform: translateY(-2px);
+    box-shadow: var(--shadow-hover);
+  }
+
+  .stat-icon {
+    width: 44px;
+    height: 44px;
+    border-radius: var(--radius-control);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 1.35rem;
+    flex-shrink: 0;
+  }
+
+  /* Compact Table SaaS - Mobile Friendly with Horizontal Touch Scroll */
+  .table-responsive-quot {
+    width: 100%;
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+  }
+
+  .table-responsive-quot::-webkit-scrollbar {
+    height: 6px;
+  }
+
+  .table-responsive-quot::-webkit-scrollbar-thumb {
+    background-color: #cbd5e1;
+    border-radius: 999px;
+  }
+
+  .table-compact-quot {
+    width: 100%;
+    min-width: 780px;
+  }
+
+  .table-compact-quot thead th,
+  .table-compact-quot tbody td {
+    white-space: nowrap;
+  }
+
+  .meta-title {
+    font-size: 0.92rem;
+    font-weight: 800;
+    color: var(--text-main);
+    letter-spacing: -0.2px;
+  }
+
+  .meta-sub {
+    font-size: 0.82rem;
+    font-weight: 600;
+    color: var(--text-muted);
+    margin-top: 2px;
+  }
+
+  .val-strong {
+    font-size: 0.88rem;
+    font-weight: 700;
+    color: var(--text-main);
+  }
+
+  .val-strong-success {
+    font-size: 0.88rem;
+    font-weight: 800;
+    color: #15803d;
+  }
+
+  /* Filter Toolbar SaaS */
+  .quot-filter-bar {
+    background: #ffffff;
+    border: 1px solid var(--border-color);
+    border-radius: var(--radius-section);
+    padding: 10px 12px;
+    box-shadow: var(--shadow-card);
+  }
+
+  .quot-filter-bar .input-group-text {
+    background-color: #f8fafc;
+    border-color: var(--border-color);
+    color: var(--text-muted);
+  }
+
+  .quot-filter-bar .form-control,
+  .quot-filter-bar .form-select {
+    border-color: var(--border-color);
+    font-size: 0.85rem;
+  }
+</style>
+
+<div id="viewQuotation" class="d-none">
+  <!-- Header & Action -->
+  <div class="d-flex justify-content-between align-items-center mb-3 flex-wrap gap-2">
+    <div>
+      <div class="d-flex align-items-center gap-2 mb-1">
+        <span class="badge badge-part-tag"><i class="bi bi-box-seam me-1"></i> DIVISI PART</span>
+      </div>
+      <h3 class="page-title">Activity Log</h3>
+      <p class="text-muted small mb-0">Daftar rekaman aktivitas part per cabang</p>
+    </div>
+    <div>
+      <button class="btn btn-primary fw-bold shadow-sm px-3 py-2 text-nowrap btn-mobile-full"
+        onclick="openQuotationForm()">
+        <i class="bi bi-plus-circle me-1"></i> Tambah Aktivitas
+      </button>
+    </div>
+  </div>
+
+  <!-- Filter & Search Bar -->
+  <div class="quot-filter-bar mb-3">
+    <div class="row g-2 align-items-center">
+      <!-- Search Quotation -->
+      <div class="col-12 col-md-6 col-lg-3">
+        <div class="input-group input-group-sm">
+          <span class="input-group-text"><i class="bi bi-search text-primary"></i></span>
+          <input type="text" id="filterQuotSearch" class="form-control fw-semibold"
+            placeholder="Cari No. Quotation, Customer, No. PO..." oninput="renderQuotationTable()">
+          <button class="btn btn-outline-secondary" type="button" onclick="clearQuotationSearch()"
+            title="Hapus Pencarian">
+            <i class="bi bi-x-lg"></i>
+          </button>
+        </div>
+      </div>
+
+      <!-- Dropdown Cabang -->
+      <div class="col-12 col-md-6 col-lg-3">
+        <div class="input-group input-group-sm">
+          <span class="input-group-text"><i class="bi bi-geo-alt-fill text-primary"></i></span>
+          <select id="filterQuotCabang" class="form-select fw-bold bg-white" onchange="renderQuotationTable()">
+            <option value="">Semua Cabang</option>
+          </select>
+        </div>
+      </div>
+
+      <!-- Filter by Quotation Date -->
+      <div class="col-12 col-sm-6 col-lg-3">
+        <div class="input-group input-group-sm">
+          <span class="input-group-text fw-bold" title="Filter by Quotation Date"><i class="bi bi-calendar3 text-primary me-1"></i>Quot</span>
+          <input type="month" id="filterQuotPeriode" class="form-control fw-bold bg-white"
+            onchange="renderQuotationTable()" title="Filter by Quotation Date (Bulan & Tahun)">
+          <button class="btn btn-outline-secondary fw-semibold" type="button" onclick="clearQuotationPeriodeFilter()"
+            title="Tampilkan Semua Quotation Date">
+            Semua
+          </button>
+        </div>
+      </div>
+
+      <!-- Filter by Created At -->
+      <div class="col-12 col-sm-6 col-lg-3">
+        <div class="input-group input-group-sm">
+          <span class="input-group-text fw-bold" title="Filter by Created At"><i class="bi bi-clock-history text-primary me-1"></i>Created</span>
+          <input type="month" id="filterQuotCreatedAt" class="form-control fw-bold bg-white"
+            onchange="renderQuotationTable()" title="Filter by Created At (Bulan & Tahun)">
+          <button class="btn btn-outline-secondary fw-semibold" type="button" onclick="clearQuotationCreatedAtFilter()"
+            title="Tampilkan Semua Created At">
+            Semua
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Summary Cards Modern (Responsive Grid) -->
+  <div class="row g-2 g-md-3 mb-4">
+    <div class="col-12 col-md-4">
+      <div class="quot-stat-card">
+        <div class="stat-icon" style="background-color: #eff6ff; color: #2563eb;">
+          <i class="bi bi-hourglass-split"></i>
+        </div>
+        <div class="min-w-0 flex-grow-1">
+          <div class="small text-muted fw-bold text-uppercase" style="font-size: 0.72rem; letter-spacing: 0.5px;">TOTAL
+            ON PROGRESS</div>
+          <h4 class="fw-bold text-primary mb-0 mt-1" id="statQuotProgress"
+            style="font-size: clamp(1.15rem, 4vw, 1.4rem); letter-spacing: -0.5px;">Rp 0</h4>
+        </div>
+      </div>
+    </div>
+    <div class="col-12 col-md-4">
+      <div class="quot-stat-card">
+        <div class="stat-icon" style="background-color: #ecfdf5; color: #047857;">
+          <i class="bi bi-check-circle-fill"></i>
+        </div>
+        <div class="min-w-0 flex-grow-1">
+          <div class="small text-muted fw-bold text-uppercase" style="font-size: 0.72rem; letter-spacing: 0.5px;">TOTAL
+            WON DEAL (PO)</div>
+          <h4 class="fw-bold text-success mb-0 mt-1" id="statQuotWon"
+            style="font-size: clamp(1.15rem, 4vw, 1.4rem); letter-spacing: -0.5px;">Rp 0</h4>
+        </div>
+      </div>
+    </div>
+    <div class="col-12 col-md-4">
+      <div class="quot-stat-card">
+        <div class="stat-icon" style="background-color: #fef2f2; color: #b91c1c;">
+          <i class="bi bi-x-circle-fill"></i>
+        </div>
+        <div class="min-w-0 flex-grow-1">
+          <div class="small text-muted fw-bold text-uppercase" style="font-size: 0.72rem; letter-spacing: 0.5px;">TOTAL
+            LOST DEAL</div>
+          <h4 class="fw-bold text-danger mb-0 mt-1" id="statQuotLost"
+            style="font-size: clamp(1.15rem, 4vw, 1.4rem); letter-spacing: -0.5px;">Rp 0</h4>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Container Tabel Berpelindung Scroll Horizontal -->
+  <div class="saas-card overflow-hidden">
+    <div class="table-responsive-quot">
+      <table class="table table-saas table-compact-quot align-middle">
+        <thead>
+          <tr>
+            <th style="min-width: 190px;">Customer &amp; Quotation</th>
+            <th style="min-width: 140px;">Timeline</th>
+            <th style="min-width: 140px;">PO Reference</th>
+            <th class="text-center" style="width: 110px;">Status</th>
+            <th style="min-width: 160px;">Nilai Penawaran</th>
+            <th style="min-width: 160px;">Nilai Realisasi (Deal)</th>
+            <th class="text-center" style="width: 70px;">Aksi</th>
+          </tr>
+        </thead>
+        <tbody id="tableQuotBody">
+          <tr>
+            <td colspan="7" class="text-center py-4 text-muted fw-semibold">Memuat data quotation...</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
+
+<!-- ================= FORM INPUT QUOTATION ================= -->
+<div id="viewFormQuotation" class="d-none">
+  <div class="saas-card p-3 p-md-5 mx-auto" style="max-width: 840px;">
+
+    <div class="d-flex justify-content-between align-items-center mb-4 border-bottom pb-3">
+      <div>
+        <button class="btn btn-outline-secondary btn-sm mb-2 fw-semibold" onclick="closeQuotationForm()">
+          <i class="bi bi-arrow-left me-1"></i> Batal & Kembali
+        </button>
+        <div class="d-flex align-items-center gap-2">
+          <span class="badge badge-part-tag"><i class="bi bi-box-seam me-1"></i> DIVISI PART</span>
+          <h4 class="fw-bold mb-0 text-dark">Form Aktivitas</h4>
+        </div>
+      </div>
+      <span class="badge badge-part-tag px-3 py-2">Aktivitas Transaksi</span>
+    </div>
+
+    <div id="alertQuotBox" class="alert d-none rounded-3 fw-semibold"></div>
+
+    <form id="quotForm">
+      <!-- Section 1: Informasi Aktivitas -->
+      <div class="form-section-card">
+        <div class="d-flex align-items-center mb-3">
+          <span class="section-badge-step">1</span>
+          <h6 class="fw-bold mb-0 text-dark">INFORMASI AKTIVITAS</h6>
+        </div>
+        <div class="row g-3">
+          <div class="col-md-4">
+            <label class="form-label form-label-caps">Cabang</label>
+            <select class="form-select fw-semibold" id="q_cabang" required></select>
+          </div>
+          <div class="col-md-4">
+            <label class="form-label form-label-caps">Customer</label>
+            <input type="text" class="form-control fw-semibold" id="q_customer" placeholder="Nama Customer / Perusahaan"
+              required>
+          </div>
+          <div class="col-md-4">
+            <label class="form-label form-label-caps">Activity</label>
+            <select class="form-select fw-semibold" id="q_activity" required>
+              <option value="">-- Pilih Activity --</option>
+              <option value="Call">Call</option>
+              <option value="Visit">Visit</option>
+              <option value="SPPD">SPPD</option>
+            </select>
+          </div>
+        </div>
+      </div>
+
+      <!-- Section 2: Dates & Status -->
+      <div class="form-section-card">
+        <div class="d-flex align-items-center mb-3">
+          <span class="section-badge-step">2</span>
+          <h6 class="fw-bold mb-0 text-dark">STATUS QUOTATION, PO, INVOICE</h6>
+        </div>
+        <div class="row g-3">
+          <div class="col-md-4">
+            <label class="form-label form-label-caps">Quotation Number</label>
+            <input type="text" class="form-control fw-semibold" id="q_quotationNumber"
+              placeholder="Contoh: QTN-2026-001" required>
+          </div>
+          <div class="col-md-4">
+            <label class="form-label form-label-caps">Quotation Submit</label>
+            <input type="date" class="form-control fw-semibold" id="q_quotationSubmit" onchange="autoCalculateExpDate()"
+              required>
+          </div>
+          <div class="col-md-4">
+            <label class="form-label form-label-caps">Quotation Expiration</label>
+            <input type="date" class="form-control readonly-total fw-semibold" id="q_quotationExpiration" readonly>
+          </div>
+          <div class="col-md-3">
+            <label class="form-label form-label-caps">PO Date</label>
+            <input type="date" class="form-control fw-semibold" id="q_poDate">
+          </div>
+          <div class="col-md-3">
+            <label class="form-label form-label-caps">PO Number</label>
+            <input type="text" class="form-control fw-semibold" id="q_poNumber" placeholder="Nomor PO">
+          </div>
+          <div class="col-md-3">
+            <label class="form-label form-label-caps">Invoice Date</label>
+            <input type="date" class="form-control fw-semibold" id="q_invoiceDate">
+          </div>
+          <div class="col-md-3">
+            <label class="form-label form-label-caps">Quotation Status</label>
+            <select class="form-select fw-bold" id="q_status" onchange="toggleReasonLostField()" required>
+              <option value="On progress">On progress</option>
+              <option value="Won">Won</option>
+              <option value="Lost">Lost</option>
+            </select>
+          </div>
+          <div class="col-md-12 d-none" id="groupReasonLost">
+            <label class="form-label form-label-caps text-danger">Reason Lost Deal (Wajib jika status Lost)</label>
+            <textarea class="form-control fw-semibold" id="q_reasonLost" rows="2"
+              placeholder="Jelaskan alasan lost deal..."></textarea>
+          </div>
+        </div>
+      </div>
+
+      <!-- Section 3: Amount Quotation & Actual -->
+      <div class="form-section-card">
+        <div class="d-flex align-items-center mb-3">
+          <span class="section-badge-step">3</span>
+          <h6 class="fw-bold mb-0 text-dark">NILAI QUOTATION & PO</h6>
+        </div>
+        <div class="row g-3">
+          <div class="col-md-6">
+            <label class="form-label small text-muted fw-bold">Quotation Part</label>
+            <div class="input-group">
+              <span class="input-group-text bg-light text-muted border-end-0 fw-bold">Rp</span>
+              <input type="text" class="form-control currency-input border-start-0 fw-bold" id="q_quotationPart"
+                value="0">
+            </div>
+          </div>
+          <div class="col-md-6">
+            <label class="form-label small text-muted fw-bold">Quotation Labor</label>
+            <div class="input-group">
+              <span class="input-group-text bg-light text-muted border-end-0 fw-bold">Rp</span>
+              <input type="text" class="form-control currency-input border-start-0 fw-bold" id="q_quotationLabor"
+                value="0">
+            </div>
+          </div>
+          <div class="col-md-6">
+            <label class="form-label small text-muted fw-bold">Actual Part</label>
+            <div class="input-group">
+              <span class="input-group-text bg-light border-end-0 fw-bold text-success">Rp</span>
+              <input type="text" class="form-control currency-input border-start-0 fw-bold text-success"
+                id="q_actualPart" value="0" oninput="evaluateQuotationStatus()">
+            </div>
+          </div>
+          <div class="col-md-6">
+            <label class="form-label small text-muted fw-bold">Actual Labor</label>
+            <div class="input-group">
+              <span class="input-group-text bg-light border-end-0 fw-bold text-success">Rp</span>
+              <input type="text" class="form-control currency-input border-start-0 fw-bold text-success"
+                id="q_actualLabor" value="0" oninput="evaluateQuotationStatus()">
+            </div>
+          </div>
+          <div class="col-md-12">
+            <label class="form-label small text-muted fw-bold">Remarks</label>
+            <input type="text" class="form-control fw-semibold" id="q_remarks" placeholder="Catatan opsional">
+          </div>
+        </div>
+      </div>
+
+      <button type="submit" class="btn btn-primary w-100 py-3 fw-bold shadow-sm" id="btnSubmitQuot">
+        <i class="bi bi-cloud-arrow-up-fill me-1"></i> Simpan Data Aktivitas
+      </button>
+    </form>
+  </div>
+</div>
+
+<!-- ================= MODAL KONFIRMASI HAPUS QUOTATION ================= -->
+<div class="modal fade" id="modalConfirmDeleteQuot" tabindex="-1" aria-hidden="true">
+  <div class="modal-dialog modal-dialog-centered" style="max-width: 420px;">
+    <div class="modal-content border-0 saas-card p-3 p-md-4 shadow-lg">
+      <div class="modal-body text-center p-0">
+        <div class="p-3 bg-danger bg-opacity-10 text-danger rounded-4 d-inline-flex mb-3">
+          <i class="bi bi-exclamation-triangle-fill fs-2"></i>
+        </div>
+        <h5 class="fw-bold text-dark mb-1">Hapus Aktivitas Ini?</h5>
+        <p class="text-muted small mb-3">Data yang sudah dihapus dari sheet tidak dapat dikembalikan.</p>
+
+        <div class="p-3 bg-light rounded-3 border text-start mb-4 small">
+          <div class="mb-1"><span class="text-muted fw-semibold">Customer:</span> <strong class="text-dark" id="delQuotCustomer">-</strong></div>
+          <div class="mb-1"><span class="text-muted fw-semibold">No. Quotation:</span> <strong class="text-dark" id="delQuotNumber">-</strong></div>
+          <div><span class="text-muted fw-semibold">Cabang:</span> <strong class="text-dark" id="delQuotCabang">-</strong></div>
+        </div>
+
+        <div id="deleteQuotAlert" class="alert alert-danger py-2 small d-none rounded-3 text-start mb-3"></div>
+
+        <div class="d-flex gap-2">
+          <button type="button" class="btn btn-light border fw-semibold flex-fill py-2" data-bs-dismiss="modal">Batal</button>
+          <button type="button" class="btn btn-danger fw-bold flex-fill py-2" id="btnConfirmDeleteQuot" onclick="confirmDeleteQuotation()">
+            <i class="bi bi-trash3 me-1"></i> Ya, Hapus
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+  const quotMoneyIds = ['q_quotationPart', 'q_quotationLabor', 'q_actualPart', 'q_actualLabor'];
+  quotMoneyIds.forEach(function (id) {
+    var el = document.getElementById(id);
+    if (el) {
+      el.addEventListener('input', function () {
+        el.value = formatRibuan(el.value);
+      });
+    }
+  });
+
+  function toggleReasonLostField() {
+    var st = document.getElementById('q_status').value;
+    var grp = document.getElementById('groupReasonLost');
+    if (st === 'Lost') {
+      grp.classList.remove('d-none');
+    } else {
+      grp.classList.add('d-none');
+    }
+  }
+
+  function loadQuotationModule() {
+    google.script.run.withSuccessHandler(function (res) {
+      globalQuotData = res || { records: [], allCabang: [] };
+      populateQuotationCabangDropdown();
+      renderQuotationTable();
+    }).getQuotationData();
+  }
+
+  function populateQuotationCabangDropdown() {
+    var fSelect = document.getElementById('filterQuotCabang');
+    var formSelect = document.getElementById('q_cabang');
+    var cabangs = globalQuotData.allCabang || [];
+
+    if (fSelect) {
+      var prevF = fSelect.value;
+      fSelect.innerHTML = '<option value="">Semua Cabang</option>';
+      cabangs.forEach(c => fSelect.innerHTML += `<option value="${c}">${c}</option>`);
+      if (prevF) fSelect.value = prevF;
+    }
+    if (formSelect) {
+      var prevForm = formSelect.value;
+      formSelect.innerHTML = '<option value="">-- Pilih Cabang --</option>';
+      cabangs.forEach(c => formSelect.innerHTML += `<option value="${c}">${c}</option>`);
+      if (prevForm) formSelect.value = prevForm;
+    }
+  }
+
+  function clearQuotationSearch() {
+    var el = document.getElementById('filterQuotSearch');
+    if (el) el.value = '';
+    renderQuotationTable();
+  }
+
+  function clearQuotationPeriodeFilter() {
+    var el = document.getElementById('filterQuotPeriode');
+    if (el) el.value = '';
+    renderQuotationTable();
+  }
+
+  function clearQuotationCreatedAtFilter() {
+    var el = document.getElementById('filterQuotCreatedAt');
+    if (el) el.value = '';
+    renderQuotationTable();
+  }
+
+  function formatTanggalDDMMYYYY(str) {
+    if (!str) return '-';
+    var s = String(str).trim();
+    var match = s.match(/^(\d{4})-(\d{2})-(\d{2})(?:\s+(\d{2}:\d{2}))?/);
+    if (!match) return s;
+    var formatted = match[3] + '-' + match[2] + '-' + match[1];
+    return match[4] ? formatted + ' ' + match[4] : formatted;
+  }
+
+  function renderQuotationTable() {
+    var tbody = document.getElementById('tableQuotBody');
+    if (!tbody) return;
+    tbody.innerHTML = '';
+
+    var fCab = document.getElementById('filterQuotCabang').value;
+    var fPer = document.getElementById('filterQuotPeriode') ? document.getElementById('filterQuotPeriode').value : '';
+    var fCreated = document.getElementById('filterQuotCreatedAt') ? document.getElementById('filterQuotCreatedAt').value : '';
+    var fQuery = document.getElementById('filterQuotSearch') ? document.getElementById('filterQuotSearch').value.trim().toLowerCase() : '';
+
+    var recs = globalQuotData.records || [];
+    if (fCab) recs = recs.filter(r => r.cabang === fCab);
+    if (fPer) recs = recs.filter(r => String(r.quotationSubmit || '').substring(0, 7) === fPer);
+    if (fCreated) recs = recs.filter(r => String(r.createdAt || '').substring(0, 7) === fCreated);
+    if (fQuery) {
+      recs = recs.filter(r =>
+        String(r.quotationNumber || '').toLowerCase().includes(fQuery) ||
+        String(r.customer || '').toLowerCase().includes(fQuery) ||
+        String(r.poNumber || '').toLowerCase().includes(fQuery) ||
+        String(r.cabang || '').toLowerCase().includes(fQuery) ||
+        String(r.remarks || '').toLowerCase().includes(fQuery)
+      );
+    }
+
+    var totalProgress = 0, totalWon = 0, totalLost = 0;
+
+    recs.forEach(r => {
+      var val = (r.quotationPart || 0) + (r.quotationLabor || 0);
+      if (r.status === 'Won') totalWon += val;
+      else if (r.status === 'Lost') totalLost += val;
+      else totalProgress += val;
+    });
+
+    document.getElementById('statQuotProgress').innerText = 'Rp ' + formatRibuan(totalProgress);
+    document.getElementById('statQuotWon').innerText = 'Rp ' + formatRibuan(totalWon);
+    document.getElementById('statQuotLost').innerText = 'Rp ' + formatRibuan(totalLost);
+
+    if (recs.length === 0) {
+      tbody.innerHTML = '<tr><td colspan="7" class="text-center py-4 text-muted fw-semibold">Belum ada data quotation.</td></tr>';
+      return;
+    }
+
+    recs.forEach(r => {
+      var badgeCls = r.status === 'Won' ? 'badge-status-won' : (r.status === 'Lost' ? 'badge-status-lost' : 'badge-status-onprogress');
+      var tr = document.createElement('tr');
+
+      var poDisplay = (r.poNumber || r.poDate || r.invoiceDate)
+        ? `<div><strong class="text-dark fw-bold">${r.poNumber || '-'}</strong></div>`
+        + (r.poDate ? `<div class="meta-sub" style="font-size: 0.78rem;"><i class="bi bi-calendar-event me-1"></i>PO: ${r.poDate}</div>` : '')
+        + (r.invoiceDate ? `<div class="meta-sub text-primary" style="font-size: 0.78rem;"><i class="bi bi-receipt me-1"></i>Inv: ${r.invoiceDate}</div>` : '')
+        : `<span class="text-muted fw-bold">-</span>`;
+
+      var activityBadge = '';
+      if (r.activity) {
+        var actLower = String(r.activity).trim().toLowerCase();
+        var actCls = actLower === 'sppd'
+          ? 'bg-warning bg-opacity-25 text-dark border border-warning'
+          : (actLower === 'visit'
+            ? 'bg-success bg-opacity-10 text-success border border-success border-opacity-25'
+            : 'bg-primary bg-opacity-10 text-primary border border-primary border-opacity-25');
+        activityBadge = ` • <span class="badge ${actCls} px-2 py-1 fw-bold">${r.activity}</span>`;
+      }
+
+      var remarksText = r.remarks ? `<div class="meta-sub text-truncate mt-1 text-dark" style="max-width: 190px;" title="${r.remarks}"><i class="bi bi-chat-text text-secondary me-1"></i>${r.remarks}</div>` : '';
+
+      tr.innerHTML = `
+        <td>
+          <div class="meta-title">${r.customer}</div>
+          <div class="meta-sub"><strong class="text-dark">${r.quotationNumber}</strong> • <span class="badge bg-light text-dark border px-2 py-1 fw-bold">${r.cabang}</span>${activityBadge}</div>
+          ${remarksText}
+        </td>
+        <td>
+          <div class="val-strong"><span class="text-muted fw-semibold" style="font-size: 0.76rem;">Sub:</span> ${formatTanggalDDMMYYYY(r.quotationSubmit)}</div>
+          <div class="val-strong text-danger" style="margin-top: 2px;"><span class="text-muted fw-semibold" style="font-size: 0.76rem;">Exp:</span> ${formatTanggalDDMMYYYY(r.quotationExpiration)}</div>
+          <div class="meta-sub" style="font-size: 0.74rem;"><i class="bi bi-clock-history me-1"></i>Created: ${formatTanggalDDMMYYYY(r.createdAt)}</div>
+        </td>
+        <td>${poDisplay}</td>
+        <td class="text-center"><span class="badge ${badgeCls}">${r.status}</span></td>
+        <td>
+          <div class="val-strong"><span class="text-muted fw-semibold" style="font-size: 0.76rem;">Part:</span> Rp ${formatRibuan(r.quotationPart)}</div>
+          <div class="val-strong" style="margin-top: 2px;"><span class="text-muted fw-semibold" style="font-size: 0.76rem;">Labor:</span> Rp ${formatRibuan(r.quotationLabor)}</div>
+        </td>
+        <td>
+          <div class="val-strong-success"><span class="text-muted fw-semibold" style="font-size: 0.76rem;">Part:</span> Rp ${formatRibuan(r.actualPart)}</div>
+          <div class="val-strong-success" style="margin-top: 2px;"><span class="text-muted fw-semibold" style="font-size: 0.76rem;">Labor:</span> Rp ${formatRibuan(r.actualLabor)}</div>
+        </td>
+        <td class="text-center">
+          <div class="d-inline-flex align-items-center gap-1">
+            <button class="btn btn-icon-action" data-qnum="${String(r.quotationNumber || '').replace(/"/g, '&quot;')}" onclick="editQuotation(this.dataset.qnum)" title="Edit Data">
+              <i class="bi bi-pencil-square"></i>
+            </button>
+            <button class="btn btn-icon-action text-danger" data-qnum="${String(r.quotationNumber || '').replace(/"/g, '&quot;')}" onclick="openDeleteQuotationModal(this.dataset.qnum)" title="Hapus Data">
+              <i class="bi bi-trash3"></i>
+            </button>
+          </div>
+        </td>
+      `;
+      tbody.appendChild(tr);
+    });
+  }
+
+  function autoCalculateExpDate() {
+    var submitInput = document.getElementById('q_quotationSubmit').value;
+    if (!submitInput) return;
+
+    var d = new Date(submitInput);
+    d.setDate(d.getDate() + 30);
+
+    var yyyy = d.getFullYear();
+    var mm = String(d.getMonth() + 1).padStart(2, '0');
+    var dd = String(d.getDate()).padStart(2, '0');
+    document.getElementById('q_quotationExpiration').value = yyyy + '-' + mm + '-' + dd;
+
+    evaluateQuotationStatus();
+  }
+
+  function openQuotationForm() {
+    document.getElementById('viewQuotation').classList.add('d-none');
+    document.getElementById('viewFormQuotation').classList.remove('d-none');
+    document.getElementById('alertQuotBox').classList.add('d-none');
+    document.getElementById('quotForm').reset();
+
+    var today = new Date().toISOString().split('T')[0];
+    document.getElementById('q_quotationSubmit').value = today;
+    autoCalculateExpDate();
+    toggleReasonLostField();
+
+    if (currentUser && currentUser.role !== 'admin') {
+      var qCabSelect = document.getElementById('q_cabang');
+      qCabSelect.value = currentUser.cabang;
+      qCabSelect.disabled = true;
+    }
+  }
+
+  function closeQuotationForm() {
+    document.getElementById('viewFormQuotation').classList.add('d-none');
+    document.getElementById('viewQuotation').classList.remove('d-none');
+  }
+
+  function editQuotation(qNum) {
+    var item = globalQuotData.records.find(r => r.quotationNumber === qNum);
+    if (!item) return;
+
+    openQuotationForm();
+    document.getElementById('q_cabang').value = item.cabang;
+    document.getElementById('q_customer').value = item.customer;
+    document.getElementById('q_quotationNumber').value = item.quotationNumber;
+    document.getElementById('q_quotationSubmit').value = item.quotationSubmit;
+    document.getElementById('q_quotationExpiration').value = item.quotationExpiration;
+    document.getElementById('q_status').value = item.status;
+    document.getElementById('q_poDate').value = item.poDate;
+    document.getElementById('q_poNumber').value = item.poNumber;
+    document.getElementById('q_invoiceDate').value = item.invoiceDate || '';
+    document.getElementById('q_activity').value = item.activity || '';
+    document.getElementById('q_reasonLost').value = item.reasonLost;
+    document.getElementById('q_quotationPart').value = formatRibuan(item.quotationPart);
+    document.getElementById('q_quotationLabor').value = formatRibuan(item.quotationLabor);
+    document.getElementById('q_actualPart').value = formatRibuan(item.actualPart);
+    document.getElementById('q_actualLabor').value = formatRibuan(item.actualLabor);
+    document.getElementById('q_remarks').value = item.remarks;
+
+    toggleReasonLostField();
+  }
+
+  document.getElementById('quotForm').addEventListener('submit', function (e) {
+    e.preventDefault();
+    var btn = document.getElementById('btnSubmitQuot');
+    btn.disabled = true;
+    btn.innerHTML = '<span class="spinner-border spinner-border-sm me-2"></span>Menyimpan...';
+
+    var payload = {
+      cabang: document.getElementById('q_cabang').value,
+      customer: document.getElementById('q_customer').value,
+      quotationNumber: document.getElementById('q_quotationNumber').value,
+      quotationSubmit: document.getElementById('q_quotationSubmit').value,
+      status: document.getElementById('q_status').value,
+      poDate: document.getElementById('q_poDate').value,
+      poNumber: document.getElementById('q_poNumber').value,
+      invoiceDate: document.getElementById('q_invoiceDate').value,
+      activity: document.getElementById('q_activity').value,
+      reasonLost: document.getElementById('q_reasonLost').value,
+      quotationPart: unformatRibuan(document.getElementById('q_quotationPart').value),
+      quotationLabor: unformatRibuan(document.getElementById('q_quotationLabor').value),
+      actualPart: unformatRibuan(document.getElementById('q_actualPart').value),
+      actualLabor: unformatRibuan(document.getElementById('q_actualLabor').value),
+      remarks: document.getElementById('q_remarks').value,
+      inputtedBy: (currentUser ? currentUser.username : 'guest')
+    };
+
+    google.script.run.withSuccessHandler(function (res) {
+      var box = document.getElementById('alertQuotBox');
+      box.className = 'alert alert-success py-2 rounded-3 fw-bold';
+      box.innerText = res;
+      box.classList.remove('d-none');
+      btn.disabled = false;
+      btn.innerHTML = '<i class="bi bi-cloud-arrow-up-fill me-1"></i> Simpan Data Aktivitas';
+
+      loadQuotationModule();
+      setTimeout(closeQuotationForm, 1200);
+    }).saveQuotationData(payload);
+  });
+
+  function evaluateQuotationStatus() {
+    var expDateStr = document.getElementById('q_quotationExpiration').value;
+    var actPart = unformatRibuan(document.getElementById('q_actualPart').value) || 0;
+    var actLabor = unformatRibuan(document.getElementById('q_actualLabor').value) || 0;
+    var statusElem = document.getElementById('q_status');
+
+    if (!expDateStr) return;
+
+    var today = new Date();
+    today.setHours(0, 0, 0, 0);
+
+    var expDate = new Date(expDateStr);
+    expDate.setHours(0, 0, 0, 0);
+
+    var isExpired = today > expDate;
+    var hasDeal = (actPart > 0 || actLabor > 0);
+
+    if (isExpired) {
+      statusElem.value = 'Lost';
+    } else if (hasDeal) {
+      statusElem.value = 'Won';
+    } else {
+      statusElem.value = 'On progress';
+    }
+
+    toggleReasonLostField();
+  }
+
+  var pendingDeleteQuotNumber = '';
+
+  function openDeleteQuotationModal(qNum) {
+    var item = (globalQuotData.records || []).find(r => r.quotationNumber === qNum);
+    if (!item) return;
+
+    pendingDeleteQuotNumber = item.quotationNumber;
+    document.getElementById('delQuotCustomer').innerText = item.customer || '-';
+    document.getElementById('delQuotNumber').innerText = item.quotationNumber || '-';
+    document.getElementById('delQuotCabang').innerText = item.cabang || '-';
+
+    var alertEl = document.getElementById('deleteQuotAlert');
+    if (alertEl) alertEl.classList.add('d-none');
+
+    var btn = document.getElementById('btnConfirmDeleteQuot');
+    if (btn) {
+      btn.disabled = false;
+      btn.innerHTML = '<i class="bi bi-trash3 me-1"></i> Ya, Hapus';
+    }
+
+    var modalEl = document.getElementById('modalConfirmDeleteQuot');
+    if (modalEl) {
+      bootstrap.Modal.getOrCreateInstance(modalEl).show();
+    }
+  }
+
+  function confirmDeleteQuotation() {
+    if (!pendingDeleteQuotNumber) return;
+
+    var btn = document.getElementById('btnConfirmDeleteQuot');
+    var alertEl = document.getElementById('deleteQuotAlert');
+    if (alertEl) alertEl.classList.add('d-none');
+
+    btn.disabled = true;
+    btn.innerHTML = '<span class="spinner-border spinner-border-sm me-2"></span>Menghapus...';
+
+    google.script.run.withSuccessHandler(function (res) {
+      btn.disabled = false;
+      btn.innerHTML = '<i class="bi bi-trash3 me-1"></i> Ya, Hapus';
+
+      if (res && res.success) {
+        var modalEl = document.getElementById('modalConfirmDeleteQuot');
+        var modal = modalEl ? bootstrap.Modal.getInstance(modalEl) : null;
+        if (modal) modal.hide();
+        pendingDeleteQuotNumber = '';
+        loadQuotationModule();
+      } else {
+        if (alertEl) {
+          alertEl.innerText = (res && res.message) ? res.message : 'Gagal menghapus data.';
+          alertEl.classList.remove('d-none');
+        }
+      }
+    }).deleteQuotationData(pendingDeleteQuotNumber);
+  }
+</script>

@@ -1,0 +1,6 @@
+
+GEMINI.md
+.agents/**
+public/**
+vercel.json
+build-public.ps1

@@ -1,0 +1,1360 @@
+<style>
+  .sppd-timeline {
+    position: relative;
+    padding-left: 22px;
+    margin-top: 10px;
+  }
+
+  .sppd-timeline::before {
+    content: '';
+    position: absolute;
+    left: 7px;
+    top: 6px;
+    bottom: 6px;
+    width: 2px;
+    background-color: var(--border-color);
+  }
+
+  .sppd-step {
+    position: relative;
+    padding-bottom: 12px;
+  }
+
+  .sppd-step:last-child {
+    padding-bottom: 0;
+  }
+
+  .sppd-dot {
+    position: absolute;
+    left: -20px;
+    top: 4px;
+    width: 12px;
+    height: 12px;
+    border-radius: 999px;
+    border: 2px solid #ffffff;
+    box-shadow: 0 0 0 1px var(--border-color);
+  }
+
+  .sppd-dot-depart {
+    background-color: #2563eb;
+  }
+
+  .sppd-dot-arrive {
+    background-color: #10b981;
+  }
+
+  .sppd-dot-return {
+    background-color: #0f172a;
+  }
+
+  .sppd-start-card {
+    background: linear-gradient(135deg, #eff6ff 0%, #e0f2fe 100%);
+    border: 1px solid #93c5fd;
+    border-left: 4px solid #2563eb;
+  }
+
+  .sppd-active-card {
+    background: linear-gradient(135deg, #f0fdf4 0%, #e7f9ee 100%);
+    border: 1px solid #86efac;
+    border-left: 4px solid #16a34a;
+  }
+</style>
+
+<div id="viewSppd" class="d-none">
+  <!-- Header -->
+  <div class="d-flex justify-content-between align-items-center mb-3 flex-wrap gap-2">
+    <div>
+      <div class="d-flex align-items-center gap-2 mb-1 flex-wrap">
+        <span class="badge badge-part-tag"><i class="bi bi-geo-alt-fill me-1"></i> PERJALANAN DINAS</span>
+        <span id="sppdNetworkBadge" class="badge badge-soft-success">Online</span>
+        <button type="button" class="btn btn-outline-secondary btn-sm py-0 px-2 fw-semibold" style="font-size: 0.74rem;"
+          id="btnTestSppdGps" onclick="testSppdGps()">
+          <i class="bi bi-crosshair me-1"></i>Cek GPS
+        </button>
+      </div>
+      <h3 class="page-title">Laporan Perjalanan SPPD</h3>
+      <p class="text-muted small mb-0">Lihat progress dan rekap SPPD mu disini!</p>
+    </div>
+  </div>
+
+  <!-- Banner Antrean Offline -->
+  <div id="sppdOfflineBar"
+    class="alert alert-warning d-none d-flex justify-content-between align-items-center flex-wrap gap-2 rounded-4 mb-3">
+    <div class="small fw-semibold">
+      <i class="bi bi-cloud-slash-fill me-1"></i>
+      <span id="sppdOfflineCountText">0 data menunggu sinyal untuk disinkronkan.</span>
+    </div>
+    <button type="button" class="btn btn-warning btn-sm fw-bold" id="btnSyncSppdQueue"
+      onclick="syncSppdOfflineQueue(true)">
+      <i class="bi bi-arrow-repeat me-1"></i> Sinkronkan Sekarang
+    </button>
+  </div>
+
+  <div id="sppdStatusAlert" class="alert d-none rounded-3 small fw-semibold mb-3"></div>
+
+  <!-- Panel Check-in Perjalanan -->
+  <div id="sppdCheckinCard" class="saas-card sppd-start-card p-3 p-md-4 mb-4">
+    <!-- Mode 1: Mulai Perjalanan (Berangkat) -->
+    <div id="sppdStartPanel">
+      <div class="d-flex align-items-center mb-3">
+        <span class="section-badge-step"><i class="bi bi-play-fill"></i></span>
+        <div>
+          <h6 class="fw-bold mb-0 text-dark">Mulai Perjalanan SPPD</h6>
+          <small class="text-muted">Isi nomor SPPD dulu (ketik "belum ada" jika belum tau), lalu klik tombol Berangkat,
+            hati2 ya di jalan!</small>
+        </div>
+      </div>
+
+      <div class="row g-3">
+        <div class="col-12 col-md-4">
+          <label class="form-label form-label-caps">Cabang</label>
+          <select id="sppdCabang" class="form-select fw-semibold"></select>
+        </div>
+        <div class="col-12 col-md-4">
+          <label class="form-label form-label-caps">Nomor SPPD</label>
+          <input type="text" id="sppdNomorInput" class="form-control fw-semibold"
+            placeholder="Contoh: 012/SPPD/XII/2026">
+        </div>
+        <div class="col-12 col-md-4">
+          <label class="form-label form-label-caps">Catatan Keberangkatan</label>
+          <input type="text" id="sppdDepartNote" class="form-control fw-semibold" placeholder="Area tujuan (opsional)">
+        </div>
+        <div class="col-12">
+          <button type="button" class="btn btn-primary fw-bold py-2 px-4 btn-mobile-full" id="btnSppdBerangkat"
+            onclick="handleSppdBerangkat()">
+            <i class="bi bi-send-fill me-1"></i> Berangkat SPPD Sekarang
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Mode 2: Trip Sedang Berjalan (Tiba di Customer / Sampai Kantor) -->
+    <div id="sppdActivePanel" class="d-none">
+      <div
+        class="p-3 bg-white rounded-3 border border-success border-opacity-25 mb-3 d-flex justify-content-between align-items-center flex-wrap gap-2">
+        <div>
+          <div class="d-flex align-items-center gap-2 flex-wrap">
+            <span class="badge badge-status-onprogress">Sedang Dalam Perjalanan</span>
+            <strong class="text-dark" id="sppdActiveNomor">-</strong>
+            <button type="button" class="btn btn-icon-action"
+              style="min-width: 30px; min-height: 30px; padding: 2px 6px;" onclick="openEditActiveNomorSppd()"
+              title="Edit Nomor SPPD">
+              <i class="bi bi-pencil-square"></i>
+            </button>
+            <span class="text-muted small" id="sppdActiveIdText"></span>
+          </div>
+          <div class="small text-muted mt-1">
+            Berangkat: <strong class="text-dark" id="sppdActiveDepartTime">-</strong> •
+            Customer dikunjungi: <strong class="text-primary" id="sppdActiveVisitCount">0</strong>
+          </div>
+        </div>
+        <button type="button" class="btn btn-dark fw-bold btn-sm px-3 py-2 btn-mobile-full"
+          onclick="openConfirmSampaiKantor()">
+          <i class="bi bi-building-check me-1"></i> Sampai di Kantor (Selesai)
+        </button>
+      </div>
+
+      <div class="row g-3 align-items-end">
+        <div class="col-12 col-md-5">
+          <label class="form-label form-label-caps">Nama Customer</label>
+          <input type="text" id="sppdCustomerInput" class="form-control fw-semibold"
+            placeholder="Ketik nama customer tujuan...">
+        </div>
+        <div class="col-12 col-md-4">
+          <label class="form-label form-label-caps">Catatan Kunjungan</label>
+          <input type="text" id="sppdVisitNote" class="form-control fw-semibold"
+            placeholder="Keperluan / hasil (opsional)">
+        </div>
+        <div class="col-12 col-md-3">
+          <button type="button" class="btn btn-success w-100 fw-bold py-2" id="btnSppdTiba"
+            onclick="handleSppdTibaCustomer()">
+            <i class="bi bi-geo-alt-fill me-1"></i> Tiba di Customer
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Filter Riwayat SPPD -->
+  <div class="quot-filter-bar mb-3">
+    <div class="row g-2 align-items-center">
+      <div class="col-12 col-md-5">
+        <div class="input-group input-group-sm">
+          <span class="input-group-text"><i class="bi bi-search text-primary"></i></span>
+          <input type="text" id="sppdFilterSearch" class="form-control fw-semibold"
+            placeholder="Cari Nomor SPPD, SPPD ID, PIC, Customer..." oninput="renderSppdList()">
+        </div>
+      </div>
+      <div class="col-12 col-sm-6 col-md-3">
+        <div class="input-group input-group-sm">
+          <span class="input-group-text"><i class="bi bi-geo-alt-fill text-primary"></i></span>
+          <select id="sppdFilterCabang" class="form-select fw-bold bg-white" onchange="renderSppdList()">
+            <option value="">Semua Cabang</option>
+          </select>
+        </div>
+      </div>
+      <div class="col-12 col-sm-6 col-md-4">
+        <div class="input-group input-group-sm">
+          <span class="input-group-text fw-bold"><i class="bi bi-calendar3 text-primary me-1"></i>Bulan</span>
+          <input type="month" id="sppdFilterBulan" class="form-control fw-bold bg-white" onchange="renderSppdList()">
+          <button class="btn btn-outline-secondary fw-semibold" type="button"
+            onclick="clearSppdBulanFilter()">Semua</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Filter Status SPPD (Default: On Progress) -->
+  <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-3">
+    <div class="target-mode-toggle" role="group" aria-label="Filter Status SPPD">
+      <button type="button" class="target-mode-btn active" id="btnSppdFilterProgress"
+        onclick="setSppdStatusFilter('onprogress')">
+        On Progress <span class="badge bg-primary bg-opacity-10 text-primary ms-1" id="sppdCountProgress">0</span>
+      </button>
+      <button type="button" class="target-mode-btn" id="btnSppdFilterDone" onclick="setSppdStatusFilter('done')">
+        Done <span class="badge bg-success bg-opacity-10 text-success ms-1" id="sppdCountDone">0</span>
+      </button>
+      <button type="button" class="target-mode-btn" id="btnSppdFilterAll" onclick="setSppdStatusFilter('all')">
+        Semua <span class="badge bg-secondary bg-opacity-10 text-secondary ms-1" id="sppdCountAll">0</span>
+      </button>
+    </div>
+  </div>
+
+  <!-- Daftar Tabel Riwayat SPPD (Desktop/Tablet) -->
+  <div class="saas-card overflow-hidden d-none d-md-block">
+    <div class="table-responsive-quot">
+      <table class="table table-saas table-compact-quot align-middle">
+        <thead>
+          <tr>
+            <th style="min-width: 210px;">Nomor SPPD &amp; PIC</th>
+            <th style="min-width: 170px;">Berangkat SPPD</th>
+            <th style="min-width: 220px;">Aktivitas Terakhir</th>
+            <th style="min-width: 170px;">Sampai Kantor</th>
+            <th class="text-center" style="min-width: 130px;">Status &amp; Durasi</th>
+            <th class="text-center" style="width: 145px;">Aksi</th>
+          </tr>
+        </thead>
+        <tbody id="sppdTableBody">
+          <tr>
+            <td colspan="6" class="text-center py-4 text-muted fw-semibold">Memuat data perjalanan SPPD...</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- Daftar Kartu Riwayat SPPD (Mobile) -->
+  <div id="sppdMobileCardsContainer" class="d-md-none d-flex flex-column gap-3">
+    <div class="saas-card p-4 text-center text-muted small fw-semibold">Memuat data perjalanan SPPD...</div>
+  </div>
+</div>
+
+<!-- Modal Konfirmasi Sampai di Kantor -->
+<div class="modal fade" id="modalConfirmSampaiKantor" tabindex="-1" aria-hidden="true">
+  <div class="modal-dialog modal-dialog-centered" style="max-width: 400px;">
+    <div class="modal-content border-0 saas-card p-3 p-md-4 shadow-lg position-relative">
+      <button type="button" class="btn-close position-absolute top-0 end-0 m-3" aria-label="Tutup" data-bs-dismiss="modal"></button>
+      <div class="modal-body text-center p-0">
+        <div class="p-3 bg-dark bg-opacity-10 text-dark rounded-4 d-inline-flex mb-3">
+          <i class="bi bi-building-check fs-2"></i>
+        </div>
+        <h5 class="fw-bold text-dark mb-1">Selesaikan Perjalanan SPPD?</h5>
+        <p class="text-muted small mb-4">Waktu &amp; lokasi saat ini akan dicatat sebagai <strong>Sampai di
+            Kantor</strong> dan perjalanan ini akan ditutup.</p>
+        <div class="d-flex gap-2">
+          <button type="button" class="btn btn-light border fw-semibold flex-fill py-2"
+            data-bs-dismiss="modal">Batal</button>
+          <button type="button" class="btn btn-dark fw-bold flex-fill py-2" id="btnConfirmSampaiKantor"
+            onclick="handleSppdSampaiKantor()">
+            Ya, Sampai Kantor
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Modal Edit Nomor SPPD -->
+<div class="modal fade" id="modalEditNomorSppd" tabindex="-1" aria-hidden="true">
+  <div class="modal-dialog modal-dialog-centered" style="max-width: 420px;">
+    <div class="modal-content border-0 saas-card p-3 p-md-4 shadow-lg">
+      <div class="modal-body p-0">
+        <div class="d-flex justify-content-between align-items-center mb-3 pb-2 border-bottom">
+          <h5 class="fw-bold text-dark mb-0"><i class="bi bi-pencil-square text-primary me-2"></i>Edit Nomor SPPD</h5>
+          <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Tutup"></button>
+        </div>
+
+        <div class="mb-3">
+          <label class="form-label form-label-caps">SPPD ID</label>
+          <input type="text" id="editSppdIdInput" class="form-control readonly-total fw-semibold" readonly>
+        </div>
+
+        <div class="mb-3">
+          <label class="form-label form-label-caps">Nomor SPPD Baru</label>
+          <input type="text" id="editNomorSppdInput" class="form-control fw-semibold"
+            placeholder="Contoh: 012/SPPD/XII/2026" required>
+        </div>
+
+        <div id="editNomorSppdAlert" class="alert alert-danger py-2 small d-none rounded-3 mb-3"></div>
+
+        <div class="d-flex gap-2">
+          <button type="button" class="btn btn-light border fw-semibold flex-fill py-2"
+            data-bs-dismiss="modal">Batal</button>
+          <button type="button" class="btn btn-primary fw-bold flex-fill py-2" id="btnSaveEditNomorSppd"
+            onclick="saveEditNomorSppd()">
+            <i class="bi bi-check-lg me-1"></i> Simpan Perubahan
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Modal Peringatan / Permintaan Aktifkan GPS -->
+<div class="modal fade" id="modalGpsRequired" data-bs-backdrop="static" tabindex="-1" aria-hidden="true">
+  <div class="modal-dialog modal-dialog-centered" style="max-width: 420px;">
+    <div class="modal-content border-0 saas-card p-3 p-md-4 shadow-lg position-relative">
+      <button type="button" class="btn-close position-absolute top-0 end-0 m-3" aria-label="Tutup" onclick="closeGpsRequiredModal()"></button>
+      <div class="modal-body text-center p-0">
+        <div class="p-3 bg-warning bg-opacity-25 text-warning rounded-4 d-inline-flex mb-3">
+          <i class="bi bi-geo-alt-fill fs-2 text-dark"></i>
+        </div>
+        <h5 class="fw-bold text-dark mb-1">GPS / Lokasi Belum Aktif</h5>
+        <p class="text-muted small mb-2" id="gpsRequiredReason">Browser belum mendapatkan koordinat lokasi Anda.</p>
+
+        <div class="p-3 bg-light rounded-3 border text-start small mb-4">
+          <div class="fw-bold text-dark mb-1">Pastikan:</div>
+          <ol class="mb-0 ps-3 text-muted">
+            <li class="mb-1"><strong>GPS / Lokasi HP</strong> sudah dalam kondisi <strong>Aktif (ON)</strong>.</li>
+            <li class="mb-1">Izinkan akses <strong>Lokasi (Allow Location)</strong> untuk browser ini.</li>
+            <li>Jika berada di dalam ruangan, geser sebentar ke area terbuka lalu tekan <strong>Coba Lagi</strong>.</li>
+          </ol>
+        </div>
+
+        <div class="d-flex flex-column flex-sm-row gap-2">
+          <button type="button" class="btn btn-light border fw-semibold flex-fill py-2"
+            onclick="proceedSppdCheckpointWithoutGps()">
+            Lanjut Tanpa GPS
+          </button>
+          <button type="button" class="btn btn-primary fw-bold flex-fill py-2" id="btnRetrySppdGps"
+            onclick="retrySppdCheckpointWithGps()">
+            <i class="bi bi-arrow-clockwise me-1"></i> Coba Lagi
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+  var globalSppdData = { records: [], allCabang: [] };
+  var SPPD_QUEUE_KEY = 'sppd_offline_queue';
+  var SPPD_ACTIVE_KEY = 'sppd_active_trip';
+  var sppdIsSyncing = false;
+  var currentSppdStatusFilter = 'onprogress';
+
+  function loadSppdModule() {
+    updateSppdNetworkUi();
+    renderSppdActivePanel();
+    renderSppdOfflineBar();
+
+    if (!navigator.onLine) {
+      renderSppdList();
+      return;
+    }
+
+    google.script.run.withSuccessHandler(function (res) {
+      globalSppdData = res || { records: [], allCabang: [] };
+      populateSppdCabangDropdowns();
+      renderSppdList();
+      syncSppdOfflineQueue(false);
+    }).getSppdData();
+  }
+
+  function populateSppdCabangDropdowns() {
+    var cabangs = globalSppdData.allCabang || [];
+    var selForm = document.getElementById('sppdCabang');
+    var selFilter = document.getElementById('sppdFilterCabang');
+
+    if (selForm) {
+      var prev = selForm.value;
+      selForm.innerHTML = '<option value="">-- Pilih Cabang --</option>';
+      cabangs.forEach(function (c) {
+        selForm.innerHTML += '<option value="' + c + '">' + c + '</option>';
+      });
+      if (prev) selForm.value = prev;
+      if (typeof currentUser !== 'undefined' && currentUser && currentUser.role !== 'admin') {
+        selForm.value = currentUser.cabang;
+        selForm.disabled = true;
+      }
+    }
+
+    if (selFilter) {
+      var prevF = selFilter.value;
+      selFilter.innerHTML = '<option value="">Semua Cabang</option>';
+      cabangs.forEach(function (c) {
+        selFilter.innerHTML += '<option value="' + c + '">' + c + '</option>';
+      });
+      if (prevF) selFilter.value = prevF;
+      if (typeof currentUser !== 'undefined' && currentUser && currentUser.role !== 'admin') {
+        selFilter.value = currentUser.cabang;
+        selFilter.disabled = true;
+      }
+    }
+  }
+
+  function getSppdOfflineQueue() {
+    try {
+      return JSON.parse(localStorage.getItem(SPPD_QUEUE_KEY) || '[]');
+    } catch (e) {
+      return [];
+    }
+  }
+
+  function saveSppdOfflineQueue(arr) {
+    localStorage.setItem(SPPD_QUEUE_KEY, JSON.stringify(arr || []));
+    renderSppdOfflineBar();
+  }
+
+  function getActiveSppdTrip() {
+    try {
+      return JSON.parse(localStorage.getItem(SPPD_ACTIVE_KEY) || 'null');
+    } catch (e) {
+      return null;
+    }
+  }
+
+  function setActiveSppdTrip(tripObj) {
+    if (tripObj) {
+      localStorage.setItem(SPPD_ACTIVE_KEY, JSON.stringify(tripObj));
+    } else {
+      localStorage.removeItem(SPPD_ACTIVE_KEY);
+    }
+    renderSppdActivePanel();
+  }
+
+  function updateSppdNetworkUi() {
+    var badge = document.getElementById('sppdNetworkBadge');
+    if (!badge) return;
+    if (navigator.onLine) {
+      badge.className = 'badge badge-soft-success';
+      badge.innerHTML = '<i class="bi bi-wifi me-1"></i>Online';
+    } else {
+      badge.className = 'badge badge-soft-warning';
+      badge.innerHTML = '<i class="bi bi-wifi-off me-1"></i>Offline (Mode Lokal)';
+    }
+  }
+
+  window.addEventListener('online', function () {
+    updateSppdNetworkUi();
+    syncSppdOfflineQueue(false);
+  });
+
+  window.addEventListener('offline', function () {
+    updateSppdNetworkUi();
+  });
+
+  function renderSppdOfflineBar() {
+    var bar = document.getElementById('sppdOfflineBar');
+    var txt = document.getElementById('sppdOfflineCountText');
+    if (!bar || !txt) return;
+    var q = getSppdOfflineQueue();
+    if (q.length > 0) {
+      txt.innerText = q.length + ' check-in tersimpan lokal di HP (menunggu sinkronisasi ke Google Sheet).';
+      bar.classList.remove('d-none');
+    } else {
+      bar.classList.add('d-none');
+    }
+  }
+
+  function renderSppdActivePanel() {
+    var cardEl = document.getElementById('sppdCheckinCard');
+    var startPanel = document.getElementById('sppdStartPanel');
+    var activePanel = document.getElementById('sppdActivePanel');
+    if (!startPanel || !activePanel) return;
+
+    var trip = getActiveSppdTrip();
+    if (trip) {
+      if (cardEl) {
+        cardEl.classList.remove('sppd-start-card');
+        cardEl.classList.add('sppd-active-card');
+      }
+      startPanel.classList.add('d-none');
+      activePanel.classList.remove('d-none');
+      document.getElementById('sppdActiveNomor').innerText = trip.nomorSppd || '-';
+      document.getElementById('sppdActiveIdText').innerText = '(' + trip.sppdId + ')';
+      document.getElementById('sppdActiveDepartTime').innerText = formatSppdDateTime(trip.departTime);
+      document.getElementById('sppdActiveVisitCount').innerText = trip.visitCount || 0;
+    } else {
+      if (cardEl) {
+        cardEl.classList.remove('sppd-active-card');
+        cardEl.classList.add('sppd-start-card');
+      }
+      startPanel.classList.remove('d-none');
+      activePanel.classList.add('d-none');
+    }
+  }
+
+  function getNowTimestampLocal() {
+    var d = new Date();
+    var yyyy = d.getFullYear();
+    var mm = String(d.getMonth() + 1).padStart(2, '0');
+    var dd = String(d.getDate()).padStart(2, '0');
+    var hh = String(d.getHours()).padStart(2, '0');
+    var mi = String(d.getMinutes()).padStart(2, '0');
+    var ss = String(d.getSeconds()).padStart(2, '0');
+    return yyyy + '-' + mm + '-' + dd + ' ' + hh + ':' + mi + ':' + ss;
+  }
+
+  function formatSppdDateTime(str) {
+    if (!str) return '-';
+    var m = String(str).trim().match(/^(\d{4})-(\d{2})-(\d{2})\s+(\d{2}:\d{2})/);
+    if (!m) return str;
+    return m[3] + '-' + m[2] + '-' + m[1] + ' ' + m[4];
+  }
+
+  function getCurrentGpsCoords(callback) {
+    if (!navigator.geolocation) {
+      callback('', 'Browser tidak mendukung Geolocation.');
+      return;
+    }
+    navigator.geolocation.getCurrentPosition(
+      function (pos) {
+        var lat = pos.coords.latitude.toFixed(6);
+        var lng = pos.coords.longitude.toFixed(6);
+        callback(lat + ', ' + lng, '');
+      },
+      function (err) {
+        var reason = 'Lokasi tidak terdeteksi.';
+        if (err) {
+          if (err.code === 1) {
+            reason = 'Izin lokasi ditolak atau diblokir oleh kebijakan browser/iframe GAS.';
+          } else if (err.code === 2) {
+            reason = 'Sinyal GPS tidak tersedia.';
+          } else if (err.code === 3) {
+            reason = 'Waktu pencarian GPS habis (timeout).';
+          }
+          if (err.message) {
+            reason += ' (' + err.message + ')';
+          }
+        }
+        callback('', reason);
+      },
+      { enableHighAccuracy: true, timeout: 10000, maximumAge: 30000 }
+    );
+  }
+
+  function testSppdGps() {
+    var btn = document.getElementById('btnTestSppdGps');
+    if (btn) {
+      btn.disabled = true;
+      btn.innerHTML = '<span class="spinner-border spinner-border-sm me-1"></span>Cek...';
+    }
+    getCurrentGpsCoords(function (latLong, errMsg) {
+      if (btn) {
+        btn.disabled = false;
+        btn.innerHTML = '<i class="bi bi-crosshair me-1"></i>Cek GPS';
+      }
+      if (latLong) {
+        showSppdAlert('GPS aktif! Koordinat: ' + latLong, 'success');
+      } else {
+        showSppdAlert('GPS gagal: ' + errMsg, 'danger');
+      }
+    });
+  }
+
+  function showSppdAlert(msg, type) {
+    var el = document.getElementById('sppdStatusAlert');
+    if (!el) return;
+    el.className = 'alert alert-' + (type || 'info') + ' py-2 small fw-semibold rounded-3 mb-3';
+    el.innerText = msg;
+    el.classList.remove('d-none');
+    setTimeout(function () {
+      el.classList.add('d-none');
+    }, 6500);
+  }
+
+  var pendingGpsCheckpoint = null;
+
+  function finalizeSppdCheckpoint(entry, btnEl, defaultBtnHtml, onDone, gpsNote, isWarning) {
+    var queue = getSppdOfflineQueue();
+    queue.push(entry);
+    saveSppdOfflineQueue(queue);
+    renderSppdList();
+
+    if (!navigator.onLine) {
+      if (btnEl) {
+        btnEl.disabled = false;
+        btnEl.innerHTML = defaultBtnHtml;
+      }
+      showSppdAlert('Offline: Check-in "' + entry.checkpoint + '" tersimpan di HP.' + gpsNote, 'warning');
+      if (onDone) onDone();
+      return;
+    }
+
+    syncSppdOfflineQueue(false, function (synced) {
+      if (btnEl) {
+        btnEl.disabled = false;
+        btnEl.innerHTML = defaultBtnHtml;
+      }
+      if (synced) {
+        showSppdAlert('Berhasil mencatat "' + entry.checkpoint + '".' + gpsNote, isWarning ? 'warning' : 'success');
+      } else {
+        showSppdAlert('Koneksi terganggu: Check-in "' + entry.checkpoint + '" tersimpan aman di antrean lokal HP.' + gpsNote, 'warning');
+      }
+      if (onDone) onDone();
+    });
+  }
+
+  function submitSppdCheckpoint(entry, btnEl, defaultBtnHtml, onDone) {
+    if (btnEl) {
+      btnEl.disabled = true;
+      btnEl.innerHTML = '<span class="spinner-border spinner-border-sm me-2"></span>Mengambil GPS...';
+    }
+
+    getCurrentGpsCoords(function (latLong, gpsError) {
+      if (!latLong) {
+        if (btnEl) {
+          btnEl.disabled = false;
+          btnEl.innerHTML = defaultBtnHtml;
+        }
+        pendingGpsCheckpoint = {
+          entry: entry,
+          btnEl: btnEl,
+          defaultBtnHtml: defaultBtnHtml,
+          onDone: onDone,
+          gpsError: gpsError
+        };
+        var reasonEl = document.getElementById('gpsRequiredReason');
+        if (reasonEl) reasonEl.innerText = gpsError || 'GPS / Lokasi belum aktif atau izin lokasi belum diberikan.';
+        var modalEl = document.getElementById('modalGpsRequired');
+        if (modalEl) {
+          bootstrap.Modal.getOrCreateInstance(modalEl).show();
+        }
+        return;
+      }
+
+      entry.latLong = latLong;
+      finalizeSppdCheckpoint(entry, btnEl, defaultBtnHtml, onDone, ' (GPS tersimpan: ' + latLong + ').', false);
+    });
+  }
+
+  function retrySppdCheckpointWithGps() {
+    if (!pendingGpsCheckpoint) return;
+    var ctx = pendingGpsCheckpoint;
+    var retryBtn = document.getElementById('btnRetrySppdGps');
+    if (retryBtn) {
+      retryBtn.disabled = true;
+      retryBtn.innerHTML = '<span class="spinner-border spinner-border-sm me-1"></span>Mencari GPS...';
+    }
+
+    getCurrentGpsCoords(function (latLong, gpsError) {
+      if (retryBtn) {
+        retryBtn.disabled = false;
+        retryBtn.innerHTML = '<i class="bi bi-arrow-clockwise me-1"></i> Coba Lagi';
+      }
+      if (latLong) {
+        var modalEl = document.getElementById('modalGpsRequired');
+        var modal = modalEl ? bootstrap.Modal.getInstance(modalEl) : null;
+        if (modal) modal.hide();
+        pendingGpsCheckpoint = null;
+        ctx.entry.latLong = latLong;
+        finalizeSppdCheckpoint(ctx.entry, ctx.btnEl, ctx.defaultBtnHtml, ctx.onDone, ' (GPS tersimpan: ' + latLong + ').', false);
+      } else {
+        var reasonEl = document.getElementById('gpsRequiredReason');
+        if (reasonEl) reasonEl.innerText = gpsError || 'Masih belum mendapatkan sinyal GPS.';
+      }
+    });
+  }
+
+  function closeGpsRequiredModal() {
+    pendingGpsCheckpoint = null;
+    var modalEl = document.getElementById('modalGpsRequired');
+    var modal = modalEl ? bootstrap.Modal.getInstance(modalEl) : null;
+    if (modal) modal.hide();
+  }
+
+  function proceedSppdCheckpointWithoutGps() {
+    if (!pendingGpsCheckpoint) return;
+    var ctx = pendingGpsCheckpoint;
+    pendingGpsCheckpoint = null;
+    var modalEl = document.getElementById('modalGpsRequired');
+    var modal = modalEl ? bootstrap.Modal.getInstance(modalEl) : null;
+    if (modal) modal.hide();
+    ctx.entry.latLong = '';
+    finalizeSppdCheckpoint(ctx.entry, ctx.btnEl, ctx.defaultBtnHtml, ctx.onDone, ' (Tanpa GPS).', true);
+  }
+
+  function handleSppdBerangkat() {
+    var cabang = document.getElementById('sppdCabang').value;
+    var nomorSppd = document.getElementById('sppdNomorInput').value.trim();
+    var catatan = document.getElementById('sppdDepartNote').value.trim();
+
+    if (!cabang) {
+      showSppdAlert('Pilih cabang terlebih dahulu.', 'danger');
+      return;
+    }
+    if (!nomorSppd) {
+      showSppdAlert('Nomor SPPD wajib diisi sebelum berangkat.', 'danger');
+      return;
+    }
+
+    var nowStr = getNowTimestampLocal();
+    var codeCab = cabang.substring(0, 3).toUpperCase().replace(/[^A-Z0-9]/g, 'X');
+    var sppdId = 'SPPD-' + codeCab + '-' + nowStr.replace(/[-:\s]/g, '').substring(0, 12);
+    var namaPic = (typeof currentUser !== 'undefined' && currentUser) ? (currentUser.nama || currentUser.username) : 'User';
+
+    var entry = {
+      sppdId: sppdId,
+      nomorSppd: nomorSppd,
+      cabang: cabang,
+      namaPic: namaPic,
+      checkpoint: 'Berangkat',
+      customer: 'Kantor ' + cabang,
+      waktu: nowStr,
+      latLong: '',
+      catatan: catatan
+    };
+
+    var btn = document.getElementById('btnSppdBerangkat');
+    submitSppdCheckpoint(entry, btn, '<i class="bi bi-send-fill me-1"></i> Berangkat SPPD Sekarang', function () {
+      setActiveSppdTrip({
+        sppdId: sppdId,
+        nomorSppd: nomorSppd,
+        cabang: cabang,
+        namaPic: namaPic,
+        departTime: nowStr,
+        visitCount: 0
+      });
+      document.getElementById('sppdNomorInput').value = '';
+      document.getElementById('sppdDepartNote').value = '';
+    });
+  }
+
+  function handleSppdTibaCustomer() {
+    var trip = getActiveSppdTrip();
+    if (!trip) return;
+
+    var customer = document.getElementById('sppdCustomerInput').value.trim();
+    var catatan = document.getElementById('sppdVisitNote').value.trim();
+    if (!customer) {
+      showSppdAlert('Nama Customer wajib diisi saat tiba di lokasi.', 'danger');
+      return;
+    }
+
+    var entry = {
+      sppdId: trip.sppdId,
+      nomorSppd: trip.nomorSppd,
+      cabang: trip.cabang,
+      namaPic: trip.namaPic,
+      checkpoint: 'Tiba di Customer',
+      customer: customer,
+      waktu: getNowTimestampLocal(),
+      latLong: '',
+      catatan: catatan
+    };
+
+    var btn = document.getElementById('btnSppdTiba');
+    submitSppdCheckpoint(entry, btn, '<i class="bi bi-geo-alt-fill me-1"></i> Tiba di Customer', function () {
+      trip.visitCount = (trip.visitCount || 0) + 1;
+      setActiveSppdTrip(trip);
+      document.getElementById('sppdCustomerInput').value = '';
+      document.getElementById('sppdVisitNote').value = '';
+    });
+  }
+
+  function openConfirmSampaiKantor() {
+    var modalEl = document.getElementById('modalConfirmSampaiKantor');
+    if (modalEl) bootstrap.Modal.getOrCreateInstance(modalEl).show();
+  }
+
+  function handleSppdSampaiKantor() {
+    var trip = getActiveSppdTrip();
+    if (!trip) return;
+
+    var entry = {
+      sppdId: trip.sppdId,
+      nomorSppd: trip.nomorSppd,
+      cabang: trip.cabang,
+      namaPic: trip.namaPic,
+      checkpoint: 'Sampai Kantor',
+      customer: 'Kantor ' + trip.cabang,
+      waktu: getNowTimestampLocal(),
+      latLong: '',
+      catatan: 'Selesai perjalanan dinas'
+    };
+
+    var btn = document.getElementById('btnConfirmSampaiKantor');
+    submitSppdCheckpoint(entry, btn, 'Ya, Sampai Kantor', function () {
+      var modalEl = document.getElementById('modalConfirmSampaiKantor');
+      var modal = modalEl ? bootstrap.Modal.getInstance(modalEl) : null;
+      if (modal) modal.hide();
+      setActiveSppdTrip(null);
+    });
+  }
+
+  function syncSppdOfflineQueue(manualTrigger, callback) {
+    var queue = getSppdOfflineQueue();
+    if (queue.length === 0) {
+      if (callback) callback(true);
+      return;
+    }
+    if (!navigator.onLine) {
+      if (manualTrigger) showSppdAlert('Masih offline. Sinkronisasi akan berjalan otomatis saat sinyal kembali.', 'warning');
+      if (callback) callback(false);
+      return;
+    }
+    if (sppdIsSyncing) return;
+
+    sppdIsSyncing = true;
+    var btnSync = document.getElementById('btnSyncSppdQueue');
+    if (btnSync) {
+      btnSync.disabled = true;
+      btnSync.innerHTML = '<span class="spinner-border spinner-border-sm me-1"></span>Menyinkronkan...';
+    }
+
+    google.script.run
+      .withSuccessHandler(function () {
+        sppdIsSyncing = false;
+        saveSppdOfflineQueue([]);
+        if (btnSync) {
+          btnSync.disabled = false;
+          btnSync.innerHTML = '<i class="bi bi-arrow-repeat me-1"></i> Sinkronkan Sekarang';
+        }
+        google.script.run.withSuccessHandler(function (res) {
+          globalSppdData = res || { records: [], allCabang: [] };
+          renderSppdList();
+        }).getSppdData();
+        if (manualTrigger) showSppdAlert('Semua antrean offline berhasil disinkronkan ke Google Sheet!', 'success');
+        if (callback) callback(true);
+      })
+      .withFailureHandler(function () {
+        sppdIsSyncing = false;
+        if (btnSync) {
+          btnSync.disabled = false;
+          btnSync.innerHTML = '<i class="bi bi-arrow-repeat me-1"></i> Sinkronkan Sekarang';
+        }
+        if (manualTrigger) showSppdAlert('Gagal menyinkronkan, coba lagi saat sinyal stabil.', 'warning');
+        if (callback) callback(false);
+      })
+      .saveSppdBatch(queue);
+  }
+
+  function clearSppdBulanFilter() {
+    var el = document.getElementById('sppdFilterBulan');
+    if (el) el.value = '';
+    renderSppdList();
+  }
+
+  function setSppdStatusFilter(status) {
+    currentSppdStatusFilter = status || 'onprogress';
+    var btnProg = document.getElementById('btnSppdFilterProgress');
+    var btnDone = document.getElementById('btnSppdFilterDone');
+    var btnAll = document.getElementById('btnSppdFilterAll');
+    if (btnProg) btnProg.classList.toggle('active', currentSppdStatusFilter === 'onprogress');
+    if (btnDone) btnDone.classList.toggle('active', currentSppdStatusFilter === 'done');
+    if (btnAll) btnAll.classList.toggle('active', currentSppdStatusFilter === 'all');
+    renderSppdList();
+  }
+
+  function toggleSppdDetails(safeId, btnEl) {
+    var detailRow = document.getElementById('sppdDetailsRow_' + safeId);
+    if (!detailRow) return;
+
+    var isHidden = detailRow.classList.contains('d-none');
+    if (isHidden) {
+      detailRow.classList.remove('d-none');
+      if (btnEl) {
+        btnEl.classList.remove('btn-outline-primary');
+        btnEl.classList.add('btn-primary');
+        btnEl.innerHTML = '<i class="bi bi-chevron-up me-1"></i> Tutup';
+      }
+    } else {
+      detailRow.classList.add('d-none');
+      if (btnEl) {
+        btnEl.classList.remove('btn-primary');
+        btnEl.classList.add('btn-outline-primary');
+        btnEl.innerHTML = '<i class="bi bi-chevron-down me-1"></i> Details';
+      }
+    }
+  }
+
+  function renderSppdStepHtml(s) {
+    var dotCls = s.checkpoint === 'Berangkat'
+      ? 'sppd-dot-depart'
+      : (s.checkpoint === 'Sampai Kantor' ? 'sppd-dot-return' : 'sppd-dot-arrive');
+
+    var mapLink = s.latLong
+      ? '<a href="https://maps.google.com/?q=' + encodeURIComponent(s.latLong) + '" target="_blank" class="text-primary text-decoration-none fw-semibold ms-2"><i class="bi bi-geo-alt-fill"></i> Maps</a>'
+      : '';
+
+    var syncBadge = s.isPendingSync
+      ? '<span class="badge badge-soft-warning ms-2">Pending Sync</span>'
+      : '';
+
+    var noteHtml = s.catatan
+      ? '<div class="text-muted small mt-1"><i class="bi bi-chat-text me-1"></i>' + s.catatan + '</div>'
+      : '';
+
+    return (
+      '<div class="sppd-step">' +
+      '<span class="sppd-dot ' + dotCls + '"></span>' +
+      '<div class="d-flex justify-content-between align-items-start flex-wrap gap-1">' +
+      '<div class="small">' +
+      '<strong class="text-dark">' + s.checkpoint + '</strong>' +
+      (s.customer ? ' • <span class="fw-semibold text-primary">' + s.customer + '</span>' : '') +
+      mapLink + syncBadge +
+      '</div>' +
+      '<span class="small text-muted fw-semibold">' + formatSppdDateTime(s.waktu) + '</span>' +
+      '</div>' +
+      noteHtml +
+      '</div>'
+    );
+  }
+
+  function toggleSppdMobileDetails(safeId, btnEl) {
+    var detailBox = document.getElementById('sppdMobileDetails_' + safeId);
+    if (!detailBox) return;
+
+    var isHidden = detailBox.classList.contains('d-none');
+    if (isHidden) {
+      detailBox.classList.remove('d-none');
+      if (btnEl) {
+        btnEl.classList.remove('btn-outline-primary');
+        btnEl.classList.add('btn-primary');
+        btnEl.innerHTML = '<i class="bi bi-chevron-up me-1"></i> Tutup Details';
+      }
+    } else {
+      detailBox.classList.add('d-none');
+      if (btnEl) {
+        var count = btnEl.dataset.count || '';
+        btnEl.classList.remove('btn-primary');
+        btnEl.classList.add('btn-outline-primary');
+        btnEl.innerHTML = '<i class="bi bi-chevron-down me-1"></i> View Details (' + count + ' aktivitas)';
+      }
+    }
+  }
+
+  function renderSppdList() {
+    var tbody = document.getElementById('sppdTableBody');
+    var mobileContainer = document.getElementById('sppdMobileCardsContainer');
+    if (!tbody && !mobileContainer) return;
+
+    var serverRecs = (globalSppdData && globalSppdData.records) ? globalSppdData.records : [];
+    var offlineQueue = getSppdOfflineQueue().map(function (q) {
+      return Object.assign({}, q, { isPendingSync: true });
+    });
+
+    var combined = serverRecs.concat(offlineQueue);
+    var tripMap = {};
+
+    combined.forEach(function (r) {
+      if (!r.sppdId) return;
+      if (!tripMap[r.sppdId]) {
+        tripMap[r.sppdId] = {
+          sppdId: r.sppdId,
+          nomorSppd: r.nomorSppd,
+          cabang: r.cabang,
+          namaPic: r.namaPic,
+          steps: []
+        };
+      }
+      tripMap[r.sppdId].steps.push(r);
+    });
+
+    var trips = Object.keys(tripMap).map(function (k) {
+      var t = tripMap[k];
+      t.steps.sort(function (a, b) {
+        return String(a.waktu || '').localeCompare(String(b.waktu || ''));
+      });
+      t.firstTime = t.steps[0] ? t.steps[0].waktu : '';
+      t.lastTime = t.steps[t.steps.length - 1] ? t.steps[t.steps.length - 1].waktu : '';
+      t.isCompleted = t.steps.some(function (s) { return s.checkpoint === 'Sampai Kantor'; });
+      return t;
+    });
+
+    syncActiveTripFromTrips(trips);
+
+    var fSearch = (document.getElementById('sppdFilterSearch') ? document.getElementById('sppdFilterSearch').value : '').trim().toLowerCase();
+    var fCab = document.getElementById('sppdFilterCabang') ? document.getElementById('sppdFilterCabang').value : '';
+    var fBulan = document.getElementById('sppdFilterBulan') ? document.getElementById('sppdFilterBulan').value : '';
+
+    if (typeof currentUser !== 'undefined' && currentUser && currentUser.role !== 'admin') {
+      fCab = currentUser.cabang;
+    }
+
+    if (fCab) {
+      trips = trips.filter(function (t) {
+        return String(t.cabang || '').trim().toLowerCase() === String(fCab).trim().toLowerCase();
+      });
+    }
+    if (fBulan) {
+      trips = trips.filter(function (t) {
+        return String(t.firstTime || '').substring(0, 7) === fBulan;
+      });
+    }
+    if (fSearch) {
+      trips = trips.filter(function (t) {
+        var stepText = t.steps.map(function (s) { return (s.customer || '') + ' ' + (s.catatan || ''); }).join(' ');
+        return (
+          String(t.sppdId || '').toLowerCase().includes(fSearch) ||
+          String(t.nomorSppd || '').toLowerCase().includes(fSearch) ||
+          String(t.namaPic || '').toLowerCase().includes(fSearch) ||
+          String(t.cabang || '').toLowerCase().includes(fSearch) ||
+          stepText.toLowerCase().includes(fSearch)
+        );
+      });
+    }
+
+    trips.sort(function (a, b) {
+      return String(b.firstTime || '').localeCompare(String(a.firstTime || ''));
+    });
+
+    var countProgress = trips.filter(function (t) { return !t.isCompleted; }).length;
+    var countDone = trips.filter(function (t) { return t.isCompleted; }).length;
+    var elProg = document.getElementById('sppdCountProgress');
+    var elDone = document.getElementById('sppdCountDone');
+    var elAll = document.getElementById('sppdCountAll');
+    if (elProg) elProg.innerText = countProgress;
+    if (elDone) elDone.innerText = countDone;
+    if (elAll) elAll.innerText = trips.length;
+
+    if (currentSppdStatusFilter === 'onprogress') {
+      trips = trips.filter(function (t) { return !t.isCompleted; });
+    } else if (currentSppdStatusFilter === 'done') {
+      trips = trips.filter(function (t) { return t.isCompleted; });
+    }
+
+    if (trips.length === 0) {
+      var emptyMsg = currentSppdStatusFilter === 'onprogress'
+        ? 'Tidak ada perjalanan SPPD yang sedang On Progress.'
+        : (currentSppdStatusFilter === 'done'
+          ? 'Belum ada perjalanan SPPD yang Done.'
+          : 'Belum ada laporan perjalanan SPPD.');
+      if (tbody) tbody.innerHTML = '<tr><td colspan="6" class="text-center py-4 text-muted fw-semibold">' + emptyMsg + '</td></tr>';
+      if (mobileContainer) mobileContainer.innerHTML = '<div class="saas-card p-4 text-center text-muted small fw-semibold">' + emptyMsg + '</div>';
+      return;
+    }
+
+    var desktopRows = [];
+    var mobileCards = [];
+
+    trips.forEach(function (t, idx) {
+      var statusBadge = t.isCompleted
+        ? '<span class="badge-status-won">Done</span>'
+        : '<span class="badge-status-onprogress">On Progress</span>';
+
+      var durationBadge = '';
+      var durationText = '';
+      if (t.isCompleted && t.firstTime && t.lastTime) {
+        var d1 = new Date(t.firstTime.replace(' ', 'T'));
+        var d2 = new Date(t.lastTime.replace(' ', 'T'));
+        if (!isNaN(d1) && !isNaN(d2) && d2 >= d1) {
+          var mins = Math.round((d2 - d1) / 60000);
+          var hrs = Math.floor(mins / 60);
+          var remMins = mins % 60;
+          durationBadge = '<span class="badge-soft-secondary">' + hrs + 'j ' + remMins + 'm</span>';
+          durationText = '<div class="mt-1">' + durationBadge + '</div>';
+        }
+      }
+
+      var departStep = t.steps.find(function (s) { return s.checkpoint === 'Berangkat'; });
+      var returnStep = t.steps.find(function (s) { return s.checkpoint === 'Sampai Kantor'; });
+      var visitCount = t.steps.filter(function (s) { return s.checkpoint === 'Tiba di Customer'; }).length;
+      var lastStep = t.steps[t.steps.length - 1];
+
+      var departHtml = departStep
+        ? '<div class="val-strong">' + formatSppdDateTime(departStep.waktu) + '</div>' +
+        '<div class="meta-sub">' +
+        (departStep.latLong ? '<a href="https://maps.google.com/?q=' + encodeURIComponent(departStep.latLong) + '" target="_blank" class="text-primary text-decoration-none"><i class="bi bi-geo-alt-fill"></i> Maps</a>' : '<span class="text-muted">Tanpa GPS</span>') +
+        (departStep.isPendingSync ? ' • <span class="text-warning fw-bold">Pending</span>' : '') +
+        '</div>'
+        : '<span class="text-muted">-</span>';
+
+      var returnHtml = returnStep
+        ? '<div class="val-strong">' + formatSppdDateTime(returnStep.waktu) + '</div>' +
+        '<div class="meta-sub">' +
+        (returnStep.latLong ? '<a href="https://maps.google.com/?q=' + encodeURIComponent(returnStep.latLong) + '" target="_blank" class="text-primary text-decoration-none"><i class="bi bi-geo-alt-fill"></i> Maps</a>' : '<span class="text-muted">Tanpa GPS</span>') +
+        (returnStep.isPendingSync ? ' • <span class="text-warning fw-bold">Pending</span>' : '') +
+        '</div>'
+        : '<span class="text-muted">-</span>';
+
+      var lastActivityHtml = lastStep
+        ? '<div class="val-strong">' + lastStep.checkpoint + (lastStep.customer ? ' • <span class="text-primary">' + lastStep.customer + '</span>' : '') + '</div>' +
+        '<div class="meta-sub">' + formatSppdDateTime(lastStep.waktu) + ' • <strong>' + visitCount + ' customer</strong> (' + t.steps.length + ' log)</div>'
+        : '<span class="text-muted">-</span>';
+
+      var safeId = String(t.sppdId || idx).replace(/[^a-zA-Z0-9_-]/g, '_');
+      var allStepsHtml = t.steps.map(renderSppdStepHtml).join('');
+      var escapedSppdId = String(t.sppdId || '').replace(/"/g, '&quot;');
+      var escapedNomor = String(t.nomorSppd || '').replace(/"/g, '&quot;');
+
+      var resumeBtnHtml = '';
+      var currentActive = getActiveSppdTrip();
+      if (!t.isCompleted && (!currentActive || currentActive.sppdId !== t.sppdId)) {
+        resumeBtnHtml =
+          '<button type="button" class="btn btn-success btn-sm fw-semibold" data-sppdid="' + escapedSppdId + '" onclick="resumeSppdTrip(this.dataset.sppdid)" title="Lanjutkan Perjalanan Ini">' +
+          '<i class="bi bi-play-fill me-1"></i>Lanjutkan' +
+          '</button>';
+      }
+
+      var mainRowHtml =
+        '<tr>' +
+        '<td>' +
+        '<div class="meta-title">' + (t.nomorSppd || t.sppdId) + '</div>' +
+        '<div class="meta-sub"><strong class="text-dark">' + t.namaPic + '</strong> • <span class="badge bg-light text-dark border px-2 py-1 fw-bold">' + t.cabang + '</span></div>' +
+        '<div class="meta-sub" style="font-size: 0.72rem;">' + t.sppdId + '</div>' +
+        '</td>' +
+        '<td>' + departHtml + '</td>' +
+        '<td>' + lastActivityHtml + '</td>' +
+        '<td>' + returnHtml + '</td>' +
+        '<td class="text-center">' + statusBadge + durationText + '</td>' +
+        '<td class="text-center">' +
+        '<div class="d-inline-flex align-items-center gap-1">' +
+        resumeBtnHtml +
+        '<button type="button" class="btn btn-outline-primary btn-sm fw-semibold" onclick="toggleSppdDetails(\'' + safeId + '\', this)" title="Lihat Detail Perjalanan">' +
+        '<i class="bi bi-chevron-down me-1"></i> Details' +
+        '</button>' +
+        '<button type="button" class="btn btn-icon-action" data-sppdid="' + escapedSppdId + '" data-nomor="' + escapedNomor + '" onclick="openEditNomorSppdModal(this.dataset.sppdid, this.dataset.nomor)" title="Edit Nomor SPPD">' +
+        '<i class="bi bi-pencil-square"></i>' +
+        '</button>' +
+        '</div>' +
+        '</td>' +
+        '</tr>';
+
+      var detailRowHtml =
+        '<tr id="sppdDetailsRow_' + safeId + '" class="d-none">' +
+        '<td colspan="6" style="background-color: #f8fafc; white-space: normal;">' +
+        '<div class="p-2 p-md-3 bg-white rounded-3 border">' +
+        '<div class="small fw-bold text-dark mb-2"><i class="bi bi-clock-history text-primary me-1"></i>Detail Timeline Perjalanan (' + t.steps.length + ' aktivitas)</div>' +
+        '<div class="sppd-timeline">' + allStepsHtml + '</div>' +
+        '</div>' +
+        '</td>' +
+        '</tr>';
+
+      desktopRows.push(mainRowHtml + detailRowHtml);
+
+      var mobileCardHtml =
+        '<div class="saas-card p-3">' +
+        '<div class="d-flex justify-content-between align-items-start gap-2 pb-2 mb-2 border-bottom">' +
+        '<div class="min-w-0">' +
+        '<div class="fw-bold text-dark text-break">' + (t.nomorSppd || t.sppdId) + '</div>' +
+        '<div class="small text-muted">' +
+        '<strong class="text-dark">' + t.namaPic + '</strong> • <span class="badge bg-light text-dark border px-2 py-0 fw-bold">' + t.cabang + '</span>' +
+        '</div>' +
+        '<div class="text-muted" style="font-size: 0.72rem;">' + t.sppdId + '</div>' +
+        '</div>' +
+        '<div class="d-flex align-items-center gap-1 flex-shrink-0">' +
+        statusBadge +
+        '<button type="button" class="btn btn-icon-action" data-sppdid="' + escapedSppdId + '" data-nomor="' + escapedNomor + '" onclick="openEditNomorSppdModal(this.dataset.sppdid, this.dataset.nomor)" title="Edit Nomor SPPD">' +
+        '<i class="bi bi-pencil-square"></i>' +
+        '</button>' +
+        '</div>' +
+        '</div>' +
+        '<div class="row g-2 mb-2 small">' +
+        '<div class="col-6">' +
+        '<div class="text-muted fw-bold text-uppercase" style="font-size: 0.68rem;">Berangkat SPPD</div>' +
+        '<div class="fw-semibold text-dark">' + (departStep ? formatSppdDateTime(departStep.waktu) : '-') + '</div>' +
+        (departStep && departStep.latLong ? '<a href="https://maps.google.com/?q=' + encodeURIComponent(departStep.latLong) + '" target="_blank" class="text-primary text-decoration-none fw-semibold"><i class="bi bi-geo-alt-fill"></i> Maps</a>' : '') +
+        '</div>' +
+        '<div class="col-6">' +
+        '<div class="text-muted fw-bold text-uppercase" style="font-size: 0.68rem;">Sampai Kantor</div>' +
+        '<div class="fw-semibold text-dark">' + (returnStep ? formatSppdDateTime(returnStep.waktu) : '-') + '</div>' +
+        (returnStep && returnStep.latLong ? '<a href="https://maps.google.com/?q=' + encodeURIComponent(returnStep.latLong) + '" target="_blank" class="text-primary text-decoration-none fw-semibold"><i class="bi bi-geo-alt-fill"></i> Maps</a>' : '') +
+        '</div>' +
+        '</div>' +
+        '<div class="p-2 bg-light rounded-3 border mb-2 small">' +
+        '<div class="d-flex justify-content-between align-items-center flex-wrap gap-1">' +
+        '<span class="text-muted fw-bold text-uppercase" style="font-size: 0.68rem;">Aktivitas Terakhir</span>' +
+        (durationBadge || '') +
+        '</div>' +
+        (lastStep
+          ? '<div class="fw-semibold text-dark mt-1">' + lastStep.checkpoint + (lastStep.customer ? ' • <span class="text-primary">' + lastStep.customer + '</span>' : '') + '</div>' +
+          '<div class="text-muted" style="font-size: 0.74rem;">' + formatSppdDateTime(lastStep.waktu) + ' • <strong>' + visitCount + ' customer</strong> (' + t.steps.length + ' log)</div>'
+          : '<div class="text-muted">-</div>') +
+        '</div>' +
+        '<div id="sppdMobileDetails_' + safeId + '" class="d-none border-top pt-2 mt-2">' +
+        '<div class="small fw-bold text-dark mb-1"><i class="bi bi-clock-history text-primary me-1"></i>Timeline Lengkap (' + t.steps.length + ' aktivitas)</div>' +
+        '<div class="sppd-timeline">' + allStepsHtml + '</div>' +
+        '</div>' +
+        (resumeBtnHtml ? '<div class="mt-2">' + resumeBtnHtml.replace('btn-sm fw-semibold', 'btn-sm fw-bold w-100') + '</div>' : '') +
+        '<button type="button" class="btn btn-outline-primary btn-sm fw-semibold w-100 mt-1" data-count="' + t.steps.length + '" onclick="toggleSppdMobileDetails(\'' + safeId + '\', this)">' +
+        '<i class="bi bi-chevron-down me-1"></i> View Details (' + t.steps.length + ' aktivitas)' +
+        '</button>' +
+        '</div>';
+
+      mobileCards.push(mobileCardHtml);
+    });
+
+    if (tbody) tbody.innerHTML = desktopRows.join('');
+    if (mobileContainer) mobileContainer.innerHTML = mobileCards.join('');
+  }
+
+  function buildActiveTripPayload(t) {
+    var departStep = t.steps.find(function (s) { return s.checkpoint === 'Berangkat'; });
+    var visitCount = t.steps.filter(function (s) { return s.checkpoint === 'Tiba di Customer'; }).length;
+    return {
+      sppdId: t.sppdId,
+      nomorSppd: t.nomorSppd,
+      cabang: t.cabang,
+      namaPic: t.namaPic,
+      departTime: departStep ? departStep.waktu : t.firstTime,
+      visitCount: visitCount
+    };
+  }
+
+  function syncActiveTripFromTrips(allTrips) {
+    if (!Array.isArray(allTrips)) return;
+
+    var relevantActive = allTrips.filter(function (t) {
+      if (t.isCompleted) return false;
+      if (typeof currentUser !== 'undefined' && currentUser && currentUser.role !== 'admin') {
+        return String(t.cabang || '').trim().toLowerCase() === String(currentUser.cabang || '').trim().toLowerCase();
+      }
+      return true;
+    });
+
+    relevantActive.sort(function (a, b) {
+      return String(b.firstTime || '').localeCompare(String(a.firstTime || ''));
+    });
+
+    var currentActive = getActiveSppdTrip();
+    var matchedCurrent = currentActive
+      ? relevantActive.find(function (t) { return t.sppdId === currentActive.sppdId; })
+      : null;
+
+    if (matchedCurrent) {
+      setActiveSppdTrip(buildActiveTripPayload(matchedCurrent));
+    } else if (relevantActive.length > 0) {
+      setActiveSppdTrip(buildActiveTripPayload(relevantActive[0]));
+    } else if (currentActive) {
+      var doneCheck = allTrips.find(function (t) { return t.sppdId === currentActive.sppdId && t.isCompleted; });
+      if (doneCheck) {
+        setActiveSppdTrip(null);
+      }
+    }
+  }
+
+  function resumeSppdTrip(sppdId) {
+    var serverRecs = (globalSppdData && globalSppdData.records) ? globalSppdData.records : [];
+    var offlineQueue = getSppdOfflineQueue();
+    var steps = serverRecs.concat(offlineQueue).filter(function (r) { return r.sppdId === sppdId; });
+    if (steps.length === 0) return;
+
+    steps.sort(function (a, b) {
+      return String(a.waktu || '').localeCompare(String(b.waktu || ''));
+    });
+
+    var t = {
+      sppdId: steps[0].sppdId,
+      nomorSppd: steps[0].nomorSppd,
+      cabang: steps[0].cabang,
+      namaPic: steps[0].namaPic,
+      firstTime: steps[0].waktu,
+      steps: steps
+    };
+
+    setActiveSppdTrip(buildActiveTripPayload(t));
+    renderSppdList();
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  }
+
+  function openEditActiveNomorSppd() {
+    var trip = getActiveSppdTrip();
+    if (!trip) return;
+    openEditNomorSppdModal(trip.sppdId, trip.nomorSppd);
+  }
+
+  function openEditNomorSppdModal(sppdId, currentNomor) {
+    document.getElementById('editSppdIdInput').value = sppdId || '';
+    document.getElementById('editNomorSppdInput').value = currentNomor || '';
+    var alertEl = document.getElementById('editNomorSppdAlert');
+    if (alertEl) alertEl.classList.add('d-none');
+
+    var btn = document.getElementById('btnSaveEditNomorSppd');
+    if (btn) {
+      btn.disabled = false;
+      btn.innerHTML = '<i class="bi bi-check-lg me-1"></i> Simpan Perubahan';
+    }
+
+    var modalEl = document.getElementById('modalEditNomorSppd');
+    if (modalEl) bootstrap.Modal.getOrCreateInstance(modalEl).show();
+  }
+
+  function saveEditNomorSppd() {
+    var sppdId = document.getElementById('editSppdIdInput').value.trim();
+    var newNomor = document.getElementById('editNomorSppdInput').value.trim();
+    var alertEl = document.getElementById('editNomorSppdAlert');
+
+    if (!newNomor) {
+      if (alertEl) {
+        alertEl.innerText = 'Nomor SPPD baru wajib diisi.';
+        alertEl.classList.remove('d-none');
+      }
+      return;
+    }
+
+    // Update trip aktif di localStorage jika cocok
+    var trip = getActiveSppdTrip();
+    if (trip && trip.sppdId === sppdId) {
+      trip.nomorSppd = newNomor;
+      setActiveSppdTrip(trip);
+    }
+
+    // Update antrean offline di localStorage jika ada
+    var queue = getSppdOfflineQueue();
+    var queueChanged = false;
+    queue.forEach(function (q) {
+      if (q.sppdId === sppdId) {
+        q.nomorSppd = newNomor;
+        queueChanged = true;
+      }
+    });
+    if (queueChanged) saveSppdOfflineQueue(queue);
+
+    // Update cache lokal agar tampilan langsung berubah
+    if (globalSppdData && globalSppdData.records) {
+      globalSppdData.records.forEach(function (r) {
+        if (r.sppdId === sppdId) r.nomorSppd = newNomor;
+      });
+    }
+    renderSppdList();
+
+    if (!navigator.onLine) {
+      var modalOff = bootstrap.Modal.getInstance(document.getElementById('modalEditNomorSppd'));
+      if (modalOff) modalOff.hide();
+      showSppdAlert('Offline: Nomor SPPD diperbarui di perangkat lokal.', 'warning');
+      return;
+    }
+
+    var btn = document.getElementById('btnSaveEditNomorSppd');
+    btn.disabled = true;
+    btn.innerHTML = '<span class="spinner-border spinner-border-sm me-2"></span>Menyimpan...';
+
+    google.script.run
+      .withSuccessHandler(function (res) {
+        btn.disabled = false;
+        btn.innerHTML = '<i class="bi bi-check-lg me-1"></i> Simpan Perubahan';
+
+        if (res && res.success) {
+          var modal = bootstrap.Modal.getInstance(document.getElementById('modalEditNomorSppd'));
+          if (modal) modal.hide();
+          showSppdAlert(res.message || 'Nomor SPPD berhasil diperbarui!', 'success');
+        } else {
+          if (alertEl) {
+            alertEl.innerText = (res && res.message) ? res.message : 'Gagal memperbarui Nomor SPPD.';
+            alertEl.classList.remove('d-none');
+          }
+        }
+      })
+      .withFailureHandler(function () {
+        btn.disabled = false;
+        btn.innerHTML = '<i class="bi bi-check-lg me-1"></i> Simpan Perubahan';
+        if (alertEl) {
+          alertEl.innerText = 'Koneksi terganggu saat menyimpan ke server.';
+          alertEl.classList.remove('d-none');
+        }
+      })
+      .updateSppdNomor(sppdId, newNomor);
+  }
+</script>

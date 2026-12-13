@@ -1,0 +1,815 @@
+<style>
+  /* Stat Card Stylings */
+  .metric-card {
+    position: relative;
+    padding: 1.4rem;
+    overflow: hidden;
+    transition: transform 0.2s ease, box-shadow 0.2s ease;
+  }
+
+  .metric-card:hover {
+    transform: translateY(-2px);
+    box-shadow: var(--shadow-hover);
+  }
+
+  .metric-icon-box {
+    width: 48px;
+    height: 48px;
+    border-radius: var(--radius-control);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 1.35rem;
+  }
+
+  .metric-label {
+    font-size: 0.74rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.6px;
+    color: var(--text-muted);
+  }
+
+  .metric-value {
+    font-size: 1.5rem;
+    font-weight: 800;
+    color: var(--text-main);
+    letter-spacing: -0.5px;
+  }
+
+  /* Compact Branch Compliance Chips */
+  .branch-chip-list {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+
+  .branch-chip {
+    padding: 0.36rem 0.65rem;
+    border-radius: var(--radius-badge);
+    font-size: 0.74rem;
+    font-weight: 700;
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    transition: transform 0.15s ease, background-color 0.15s ease;
+  }
+
+  .branch-chip:hover {
+    transform: translateY(-1px);
+  }
+
+  .chip-done {
+    background-color: #dcfce7;
+    color: #15803d;
+    border: 1px solid #bbf7d0;
+  }
+
+  .chip-pending {
+    background-color: #f8fafc;
+    color: #64748b;
+    border: 1px dashed #cbd5e1;
+  }
+
+  /* Target Part Chart Toggle */
+  .target-mode-toggle {
+    display: inline-flex;
+    background-color: #f1f5f9;
+    padding: 3px;
+    border-radius: var(--radius-control);
+    border: 1px solid var(--border-color);
+    gap: 3px;
+  }
+
+  .target-mode-btn {
+    border: none;
+    background: transparent;
+    color: var(--text-muted);
+    font-size: 0.78rem;
+    font-weight: 700;
+    padding: 5px 12px;
+    border-radius: var(--radius-badge);
+    cursor: pointer;
+    transition: background-color 0.15s ease, color 0.15s ease, box-shadow 0.15s ease;
+  }
+
+  .target-mode-btn.active {
+    background-color: #ffffff;
+    color: var(--primary-color);
+    box-shadow: 0 1px 3px rgba(15, 23, 42, 0.08);
+  }
+
+  .target-summary-pill {
+    background-color: #f8fafc;
+    border: 1px solid var(--border-color);
+    border-radius: var(--radius-badge);
+    padding: 6px 12px;
+    font-size: 0.78rem;
+  }
+</style>
+
+<div id="viewDashboard">
+
+  <!-- Header & Filter Periode -->
+  <div class="d-flex justify-content-between align-items-center mb-4 flex-wrap gap-3">
+    <div>
+      <div class="d-flex align-items-center gap-2 mb-1">
+        <span class="badge badge-part-tag">OVERVIEW</span>
+        <span class="text-muted small">• Pemantauan Real-Time</span>
+      </div>
+      <h3 class="page-title">Dashboard KPI Aftersales</h3>
+      <p class="text-muted small mb-0">Pemantauan performa bulanan Aftersales Part & Service seluruh cabang</p>
+    </div>
+    <div class="d-flex align-items-center p-2 saas-card">
+      <span class="small text-muted fw-bold ps-2 pe-2 text-nowrap"><i class="bi bi-calendar3 me-1 text-primary"></i>
+        Periode:</span>
+      <select id="dashPeriodeFilter" class="form-select form-select-sm border-0 fw-bold bg-light"
+        style="min-width: 175px;" onchange="renderDashboard()"></select>
+    </div>
+  </div>
+
+  <!-- Row 1: Metric Cards -->
+  <div class="row g-3 mb-4">
+    <!-- Quotation Hit Rate -->
+    <div class="col-md-3 col-sm-6">
+      <div class="saas-card metric-card">
+        <div class="d-flex justify-content-between align-items-center mb-3">
+          <span class="metric-label">Quotation Hit Rate</span>
+          <div class="metric-icon-box" style="background-color: #eff6ff; color: #2563eb;">
+            <i class="bi bi-bullseye"></i>
+          </div>
+        </div>
+        <div class="metric-value text-primary" id="dashQuotHitRate">0.0%</div>
+      </div>
+    </div>
+
+    <!-- Service Return / Customer Retention -->
+    <div class="col-md-3 col-sm-6">
+      <div class="saas-card metric-card">
+        <div class="d-flex justify-content-between align-items-center mb-3">
+          <span class="metric-label">Service Return</span>
+          <div class="metric-icon-box" style="background-color: #f0fdf4; color: #16a34a;">
+            <i class="bi bi-arrow-repeat"></i>
+          </div>
+        </div>
+        <div class="metric-value text-success" id="dashServiceReturn">0.0%</div>
+      </div>
+    </div>
+
+    <!-- Lubricant Sales -->
+    <div class="col-md-3 col-sm-6">
+      <div class="saas-card metric-card">
+        <div class="d-flex justify-content-between align-items-center mb-3">
+          <span class="metric-label">Lubricant Sales</span>
+          <div class="metric-icon-box" style="background-color: #fff7ed; color: #ea580c;">
+            <i class="bi bi-droplet-half"></i>
+          </div>
+        </div>
+        <div class="metric-value text-dark" id="dashTotalLubeSales">Rp 0</div>
+      </div>
+    </div>
+
+    <!-- AR > 90 -->
+    <div class="col-md-3 col-sm-6">
+      <div class="saas-card metric-card">
+        <div class="d-flex justify-content-between align-items-center mb-3">
+          <span class="metric-label">AR > 30 Hari</span>
+          <div class="metric-icon-box" style="background-color: #fee2e2; color: #b91c1c;">
+            <i class="bi bi-exclamation-triangle"></i>
+          </div>
+        </div>
+        <div class="metric-value text-danger" id="dashTotalAr90">Rp 0</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Row 2: Target Part Bar Chart -->
+  <div class="row g-3 mb-4">
+    <div class="col-12">
+      <div class="saas-card p-3 p-md-4">
+        <div class="d-flex justify-content-between align-items-start mb-3 flex-wrap gap-3">
+          <div>
+            <div class="d-flex align-items-center gap-2 mb-1">
+              <span class="badge badge-part-tag">TARGET PART</span>
+              <span class="text-muted small fw-semibold" id="targetPartModeLabel">• Pencapaian Tahunan (Annual)</span>
+            </div>
+            <h5 class="fw-bold mb-0 text-dark" style="letter-spacing: -0.3px;">Pencapaian Target Part Per Cabang</h5>
+            <small class="text-muted">Perbandingan Target vs Actual Part seluruh cabang (diurutkan dari Actual terbesar
+              ke terkecil)</small>
+          </div>
+
+          <div class="d-flex align-items-center flex-wrap gap-2">
+            <div class="target-summary-pill">
+              <span class="text-muted fw-semibold">Total Target: </span>
+              <strong class="text-dark" id="targetPartTotalTarget">Rp 0</strong>
+            </div>
+            <div class="target-summary-pill">
+              <span class="text-muted fw-semibold">Total Actual: </span>
+              <strong class="text-primary" id="targetPartTotalActual">Rp 0</strong>
+            </div>
+            <div class="target-summary-pill">
+              <span class="text-muted fw-semibold">Achv: </span>
+              <strong id="targetPartTotalPct">0.0%</strong>
+            </div>
+
+            <div class="target-mode-toggle" role="group" aria-label="Mode Target Part">
+              <button type="button" class="target-mode-btn active" id="btnTargetModeAnnual"
+                onclick="setTargetPartMode('annual')">Annual</button>
+              <button type="button" class="target-mode-btn" id="btnTargetModeMtd"
+                onclick="setTargetPartMode('mtd')">MTD</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Legend Warna Pencapaian -->
+        <div class="d-flex align-items-center justify-content-between flex-wrap gap-2 mb-3 pb-2 border-bottom">
+          <div class="d-flex align-items-center flex-wrap gap-3 small fw-semibold text-muted">
+            <span class="d-flex align-items-center gap-2">
+              <span
+                style="width: 11px; height: 11px; border-radius: 3px; background: #cbd5e1; display: inline-block;"></span>
+              Target
+            </span>
+            <span class="d-flex align-items-center gap-2">
+              <span
+                style="width: 11px; height: 11px; border-radius: 3px; background: #10b981; display: inline-block;"></span>
+              Actual ≥ 100%
+            </span>
+            <span class="d-flex align-items-center gap-2">
+              <span
+                style="width: 11px; height: 11px; border-radius: 3px; background: #2563eb; display: inline-block;"></span>
+              Actual 70–99%
+            </span>
+            <span class="d-flex align-items-center gap-2">
+              <span
+                style="width: 11px; height: 11px; border-radius: 3px; background: #f59e0b; display: inline-block;"></span>
+              Actual 50–69%
+            </span>
+            <span class="d-flex align-items-center gap-2">
+              <span
+                style="width: 11px; height: 11px; border-radius: 3px; background: #ef4444; display: inline-block;"></span>
+              Actual &lt; 50%
+            </span>
+          </div>
+        </div>
+
+        <div style="height: 340px;">
+          <canvas id="chartTargetPart"></canvas>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Row 2b: Target Service Bar Chart -->
+  <div class="row g-3 mb-4">
+    <div class="col-12">
+      <div class="saas-card p-3 p-md-4">
+        <div class="d-flex justify-content-between align-items-start mb-3 flex-wrap gap-3">
+          <div>
+            <div class="d-flex align-items-center gap-2 mb-1">
+              <span class="badge badge-service-tag">TARGET SERVICE</span>
+              <span class="text-muted small fw-semibold" id="targetServiceModeLabel">• Pencapaian Tahunan (Annual)</span>
+            </div>
+            <h5 class="fw-bold mb-0 text-dark" style="letter-spacing: -0.3px;">Pencapaian Target Service (Labor Sales) Per Cabang</h5>
+            <small class="text-muted">Perbandingan Target vs Actual Labor Sales seluruh cabang (diurutkan dari Actual terbesar ke terkecil)</small>
+          </div>
+
+          <div class="d-flex align-items-center flex-wrap gap-2">
+            <div class="target-summary-pill">
+              <span class="text-muted fw-semibold">Total Target: </span>
+              <strong class="text-dark" id="targetServiceTotalTarget">Rp 0</strong>
+            </div>
+            <div class="target-summary-pill">
+              <span class="text-muted fw-semibold">Total Actual: </span>
+              <strong class="text-success" id="targetServiceTotalActual">Rp 0</strong>
+            </div>
+            <div class="target-summary-pill">
+              <span class="text-muted fw-semibold">Achv: </span>
+              <strong id="targetServiceTotalPct">0.0%</strong>
+            </div>
+
+            <div class="target-mode-toggle" role="group" aria-label="Mode Target Service">
+              <button type="button" class="target-mode-btn active" id="btnTargetServiceModeAnnual" onclick="setTargetServiceMode('annual')">Annual</button>
+              <button type="button" class="target-mode-btn" id="btnTargetServiceModeMtd" onclick="setTargetServiceMode('mtd')">MTD</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Legend Warna Pencapaian -->
+        <div class="d-flex align-items-center justify-content-between flex-wrap gap-2 mb-3 pb-2 border-bottom">
+          <div class="d-flex align-items-center flex-wrap gap-3 small fw-semibold text-muted">
+            <span class="d-flex align-items-center gap-2">
+              <span style="width: 11px; height: 11px; border-radius: 3px; background: #cbd5e1; display: inline-block;"></span>
+              Target
+            </span>
+            <span class="d-flex align-items-center gap-2">
+              <span style="width: 11px; height: 11px; border-radius: 3px; background: #10b981; display: inline-block;"></span>
+              Actual ≥ 100%
+            </span>
+            <span class="d-flex align-items-center gap-2">
+              <span style="width: 11px; height: 11px; border-radius: 3px; background: #2563eb; display: inline-block;"></span>
+              Actual 70–99%
+            </span>
+            <span class="d-flex align-items-center gap-2">
+              <span style="width: 11px; height: 11px; border-radius: 3px; background: #f59e0b; display: inline-block;"></span>
+              Actual 50–69%
+            </span>
+            <span class="d-flex align-items-center gap-2">
+              <span style="width: 11px; height: 11px; border-radius: 3px; background: #ef4444; display: inline-block;"></span>
+              Actual &lt; 50%
+            </span>
+          </div>
+        </div>
+
+        <div style="height: 340px;">
+          <canvas id="chartTargetService"></canvas>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Row 3: Compact Branch Compliance Tracker (Part & Service) -->
+  <div class="row g-3 mb-4">
+    <!-- Kepatuhan KPI Part -->
+    <div class="col-lg-6">
+      <div class="saas-card p-3 p-md-4 h-100">
+        <div class="d-flex justify-content-between align-items-center mb-2 gap-2">
+          <div>
+            <div class="d-flex align-items-center gap-2">
+              <span class="badge badge-part-tag">PART</span>
+              <h6 class="fw-bold mb-0 text-dark">Kepatuhan Input Cabang</h6>
+            </div>
+            <small class="text-muted">Status pengisian KPI Part periode terpilih</small>
+          </div>
+          <div class="text-end">
+            <div class="fw-bold small text-dark" id="partCompliancePercent">0% Selesai</div>
+            <small class="text-muted" id="partComplianceRatio">0 / 0 Cabang</small>
+          </div>
+        </div>
+        <div class="progress mb-3" style="height: 7px; border-radius: 999px; background-color: #f1f5f9;">
+          <div id="partComplianceBar" class="progress-bar bg-primary" role="progressbar"
+            style="width: 0%; border-radius: 999px;"></div>
+        </div>
+        <div id="dashPartComplianceContainer" class="branch-chip-list"></div>
+      </div>
+    </div>
+
+    <!-- Kepatuhan KPI Service -->
+    <div class="col-lg-6">
+      <div class="saas-card p-3 p-md-4 h-100">
+        <div class="d-flex justify-content-between align-items-center mb-2 gap-2">
+          <div>
+            <div class="d-flex align-items-center gap-2">
+              <span class="badge badge-service-tag">SERVICE</span>
+              <h6 class="fw-bold mb-0 text-dark">Kepatuhan Input Cabang</h6>
+            </div>
+            <small class="text-muted">Status pengisian KPI Service periode terpilih</small>
+          </div>
+          <div class="text-end">
+            <div class="fw-bold small text-dark" id="serviceCompliancePercent">0% Selesai</div>
+            <small class="text-muted" id="serviceComplianceRatio">0 / 0 Cabang</small>
+          </div>
+        </div>
+        <div class="progress mb-3" style="height: 7px; border-radius: 999px; background-color: #f1f5f9;">
+          <div id="serviceComplianceBar" class="progress-bar bg-success" role="progressbar"
+            style="width: 0%; border-radius: 999px;"></div>
+        </div>
+        <div id="dashServiceComplianceContainer" class="branch-chip-list"></div>
+      </div>
+    </div>
+  </div>
+
+</div>
+
+<script>
+  var targetChartInstances = { part: null, service: null };
+  var currentTargetPartMode = 'annual';
+  var currentTargetServiceMode = 'annual';
+
+  function populatePeriodeFilters() {
+    var pSelect = document.getElementById('dashPeriodeFilter');
+    if (!pSelect) return;
+
+    var periodeSet = new Set();
+    if (globalPartData && globalPartData.records) {
+      globalPartData.records.forEach(r => {
+        var p = String(r.periode).trim();
+        if (p) periodeSet.add(p);
+      });
+    }
+    if (typeof globalServiceData !== 'undefined' && globalServiceData && globalServiceData.records) {
+      globalServiceData.records.forEach(r => {
+        var p = String(r.periode).trim();
+        if (p) periodeSet.add(p);
+      });
+    }
+    var periodes = [...periodeSet];
+    periodes.sort().reverse();
+
+    var now = new Date();
+    var currentP = now.getFullYear() + '-' + String(now.getMonth() + 1).padStart(2, '0');
+    if (!periodes.includes(currentP)) {
+      periodes.unshift(currentP);
+    }
+
+    var prevVal = pSelect.value;
+    pSelect.innerHTML = '';
+    periodes.forEach(function (p) {
+      var opt = document.createElement('option');
+      opt.value = p;
+      opt.textContent = formatBulanTahun(p);
+      pSelect.appendChild(opt);
+    });
+
+    if (prevVal && periodes.includes(prevVal)) {
+      pSelect.value = prevVal;
+    } else {
+      pSelect.value = periodes[0];
+    }
+  }
+
+  function renderDashboard() {
+    var pSelect = document.getElementById('dashPeriodeFilter');
+    if (!pSelect || !pSelect.value) return;
+
+    var selPeriode = String(pSelect.value).trim();
+    var records = (globalPartData && globalPartData.records)
+      ? globalPartData.records.filter(r => String(r.periode).trim() === selPeriode)
+      : [];
+
+    var totalPo = 0, totalQuot = 0, totalAr90 = 0, totalLubeSales = 0;
+    var totalEmergency = 0, totalStock = 0;
+    var submittedCabang = new Set();
+
+    records.forEach(function (r) {
+      totalPo += Number(r.amountPo) || 0;
+      totalQuot += Number(r.amountQuotation) || 0;
+      totalAr90 += Number(r.totalAmountAr90) || 0;
+      totalLubeSales += Number(r.totalAmountLubricantSales) || 0;
+      totalEmergency += Number(r.totalItemEmergencyOrder) || 0;
+      totalStock += Number(r.totalItemStockOrder) || 0;
+      if (r.cabang) {
+        submittedCabang.add(String(r.cabang).trim().toLowerCase());
+      }
+    });
+
+    var quotHitRate = totalQuot > 0 ? ((totalPo / totalQuot) * 100) : 0;
+
+    var serviceRecords = (typeof globalServiceData !== 'undefined' && globalServiceData && globalServiceData.records)
+      ? globalServiceData.records.filter(r => String(r.periode).trim() === selPeriode)
+      : [];
+
+    var totalClosedInv = 0, totalServicePotential = 0;
+    var submittedServiceCabang = new Set();
+    serviceRecords.forEach(function (r) {
+      var unitActive = Number(r.unitActive) || 0;
+      var servicePotential = (Number(r.totalServicePotential) > 0) ? Number(r.totalServicePotential) : (unitActive * 4);
+      totalClosedInv += Number(r.totalClosedInvoiced) || 0;
+      totalServicePotential += servicePotential;
+      if (r.cabang) {
+        submittedServiceCabang.add(String(r.cabang).trim().toLowerCase());
+      }
+    });
+    var serviceReturnPct = totalServicePotential > 0 ? ((totalClosedInv / totalServicePotential) * 100) : 0;
+
+    document.getElementById('dashQuotHitRate').innerText = quotHitRate.toFixed(1) + '%';
+    document.getElementById('dashServiceReturn').innerText = serviceReturnPct.toFixed(1) + '%';
+    document.getElementById('dashTotalAr90').innerText = 'Rp ' + formatRibuan(totalAr90);
+    document.getElementById('dashTotalLubeSales').innerText = 'Rp ' + formatRibuan(totalLubeSales);
+
+    var partCabangList = (globalPartData && globalPartData.allCabang && globalPartData.allCabang.length > 0)
+      ? globalPartData.allCabang
+      : (typeof globalServiceData !== 'undefined' && globalServiceData && globalServiceData.allCabang ? globalServiceData.allCabang : []);
+
+    var serviceCabangList = (typeof globalServiceData !== 'undefined' && globalServiceData && globalServiceData.allCabang && globalServiceData.allCabang.length > 0)
+      ? globalServiceData.allCabang
+      : partCabangList;
+
+    renderComplianceSection({
+      cabangList: partCabangList,
+      submittedSet: submittedCabang,
+      containerId: 'dashPartComplianceContainer',
+      percentTextId: 'partCompliancePercent',
+      ratioTextId: 'partComplianceRatio',
+      progressBarId: 'partComplianceBar'
+    });
+
+    renderComplianceSection({
+      cabangList: serviceCabangList,
+      submittedSet: submittedServiceCabang,
+      containerId: 'dashServiceComplianceContainer',
+      percentTextId: 'serviceCompliancePercent',
+      ratioTextId: 'serviceComplianceRatio',
+      progressBarId: 'serviceComplianceBar'
+    });
+
+    renderTargetPartChart();
+    renderTargetServiceChart();
+  }
+
+  function renderComplianceSection(cfg) {
+    var container = document.getElementById(cfg.containerId);
+    if (!container) return;
+    container.innerHTML = '';
+
+    var list = cfg.cabangList || [];
+    var submittedCount = 0;
+
+    if (list.length === 0) {
+      container.innerHTML = '<span class="text-muted small">Memuat daftar cabang...</span>';
+    } else {
+      list.forEach(function (c) {
+        var isFilled = cfg.submittedSet.has(String(c).trim().toLowerCase());
+        if (isFilled) submittedCount++;
+        var chip = document.createElement('div');
+        chip.className = 'branch-chip ' + (isFilled ? 'chip-done' : 'chip-pending');
+        chip.innerHTML = '<i class="bi ' + (isFilled ? 'bi-check-circle-fill' : 'bi-dash-circle') + '"></i><span>' + c + '</span>';
+        container.appendChild(chip);
+      });
+    }
+
+    var totalCount = list.length;
+    var percent = totalCount > 0 ? Math.round((submittedCount / totalCount) * 100) : 0;
+
+    document.getElementById(cfg.percentTextId).innerText = percent + '% Selesai';
+    document.getElementById(cfg.ratioTextId).innerText = submittedCount + ' / ' + totalCount + ' Cabang';
+
+    var pBar = document.getElementById(cfg.progressBarId);
+    if (pBar) {
+      pBar.style.width = percent + '%';
+      if (percent === 100) {
+        pBar.className = 'progress-bar bg-success';
+      } else if (percent >= 60) {
+        pBar.className = 'progress-bar bg-primary';
+      } else {
+        pBar.className = 'progress-bar bg-warning';
+      }
+    }
+  }
+
+  function setTargetPartMode(mode) {
+    currentTargetPartMode = mode === 'mtd' ? 'mtd' : 'annual';
+    var btnAnnual = document.getElementById('btnTargetModeAnnual');
+    var btnMtd = document.getElementById('btnTargetModeMtd');
+    var modeLabel = document.getElementById('targetPartModeLabel');
+
+    if (btnAnnual) btnAnnual.classList.toggle('active', currentTargetPartMode === 'annual');
+    if (btnMtd) btnMtd.classList.toggle('active', currentTargetPartMode === 'mtd');
+    if (modeLabel) {
+      modeLabel.innerText = currentTargetPartMode === 'mtd'
+        ? '• Pencapaian Bulan Berjalan (MTD)'
+        : '• Pencapaian Tahunan (Annual)';
+    }
+    renderTargetPartChart();
+  }
+
+  function setTargetServiceMode(mode) {
+    currentTargetServiceMode = mode === 'mtd' ? 'mtd' : 'annual';
+    var btnAnnual = document.getElementById('btnTargetServiceModeAnnual');
+    var btnMtd = document.getElementById('btnTargetServiceModeMtd');
+    var modeLabel = document.getElementById('targetServiceModeLabel');
+
+    if (btnAnnual) btnAnnual.classList.toggle('active', currentTargetServiceMode === 'annual');
+    if (btnMtd) btnMtd.classList.toggle('active', currentTargetServiceMode === 'mtd');
+    if (modeLabel) {
+      modeLabel.innerText = currentTargetServiceMode === 'mtd'
+        ? '• Pencapaian Bulan Berjalan (MTD)'
+        : '• Pencapaian Tahunan (Annual)';
+    }
+    renderTargetServiceChart();
+  }
+
+  function formatCompactRupiah(val) {
+    var n = Number(val) || 0;
+    if (n >= 1000000000) return (n / 1000000000).toFixed(1).replace(/\.0$/, '') + ' M';
+    if (n >= 1000000) {
+      var jt = n / 1000000;
+      return (jt < 10 ? jt.toFixed(1).replace(/\.0$/, '') : Math.round(jt)) + ' Jt';
+    }
+    if (n >= 1000) return Math.round(n / 1000) + ' Rb';
+    return String(Math.round(n));
+  }
+
+  function getAchievementColor(pct) {
+    if (pct >= 100) return '#10b981';
+    if (pct >= 70) return '#2563eb';
+    if (pct >= 50) return '#f59e0b';
+    return '#ef4444';
+  }
+
+  function renderTargetPartChart() {
+    renderTargetComparisonChart({
+      key: 'part',
+      canvasId: 'chartTargetPart',
+      dataObj: typeof globalTargetPartData !== 'undefined' ? globalTargetPartData : null,
+      mode: currentTargetPartMode,
+      totalTargetId: 'targetPartTotalTarget',
+      totalActualId: 'targetPartTotalActual',
+      totalPctId: 'targetPartTotalPct'
+    });
+  }
+
+  function renderTargetServiceChart() {
+    renderTargetComparisonChart({
+      key: 'service',
+      canvasId: 'chartTargetService',
+      dataObj: typeof globalTargetServiceData !== 'undefined' ? globalTargetServiceData : null,
+      mode: currentTargetServiceMode,
+      totalTargetId: 'targetServiceTotalTarget',
+      totalActualId: 'targetServiceTotalActual',
+      totalPctId: 'targetServiceTotalPct'
+    });
+  }
+
+  function renderTargetComparisonChart(cfg) {
+    var ctx = document.getElementById(cfg.canvasId);
+    if (!ctx) return;
+
+    var rawRecords = (cfg.dataObj && cfg.dataObj.records)
+      ? cfg.dataObj.records.slice()
+      : [];
+
+    var isMtd = cfg.mode === 'mtd';
+
+    var mapped = rawRecords.map(function (r) {
+      var target = isMtd ? (Number(r.targetMtd) || 0) : (Number(r.targetAnnual) || 0);
+      var actual = isMtd ? (Number(r.actualMtd) || 0) : (Number(r.actualAnnual) || 0);
+      var pct = target > 0 ? (actual / target) * 100 : 0;
+      return {
+        cabang: r.cabang,
+        target: target,
+        actual: actual,
+        pct: pct
+      };
+    });
+
+    mapped.sort(function (a, b) {
+      return b.actual - a.actual;
+    });
+
+    var sumTarget = mapped.reduce(function (acc, item) { return acc + item.target; }, 0);
+    var sumActual = mapped.reduce(function (acc, item) { return acc + item.actual; }, 0);
+    var overallPct = sumTarget > 0 ? (sumActual / sumTarget) * 100 : 0;
+
+    var elTotalTarget = document.getElementById(cfg.totalTargetId);
+    var elTotalActual = document.getElementById(cfg.totalActualId);
+    var elTotalPct = document.getElementById(cfg.totalPctId);
+
+    if (elTotalTarget) elTotalTarget.innerText = 'Rp ' + formatRibuan(Math.round(sumTarget));
+    if (elTotalActual) elTotalActual.innerText = 'Rp ' + formatRibuan(Math.round(sumActual));
+    if (elTotalPct) {
+      elTotalPct.innerText = overallPct.toFixed(1) + '%';
+      elTotalPct.style.color = getAchievementColor(overallPct);
+    }
+
+    var labels = mapped.length > 0 ? mapped.map(function (m) { return m.cabang; }) : ['Belum Ada Data'];
+    var dataTarget = mapped.length > 0 ? mapped.map(function (m) { return m.target; }) : [0];
+    var dataActual = mapped.length > 0 ? mapped.map(function (m) { return m.actual; }) : [0];
+    var dataPct = mapped.length > 0 ? mapped.map(function (m) { return m.pct; }) : [0];
+    var actualColors = dataPct.map(getAchievementColor);
+
+    if (targetChartInstances[cfg.key]) targetChartInstances[cfg.key].destroy();
+
+    var barValueLabelsPlugin = {
+      id: 'barValueLabels_' + cfg.key,
+      afterDatasetsDraw: function (chart) {
+        var ctx2d = chart.ctx;
+        ctx2d.save();
+        ctx2d.textAlign = 'center';
+        ctx2d.textBaseline = 'bottom';
+
+        var metaTarget = chart.getDatasetMeta(0);
+        var metaActual = chart.getDatasetMeta(1);
+        if (!metaTarget || !metaActual) {
+          ctx2d.restore();
+          return;
+        }
+
+        var count = metaTarget.data.length;
+        for (var i = 0; i < count; i++) {
+          var barT = metaTarget.data[i];
+          var barA = metaActual.data[i];
+          if (!barT || !barA) continue;
+
+          var valT = dataTarget[i] || 0;
+          var valA = dataActual[i] || 0;
+          var labelT = formatCompactRupiah(valT).replace(/\s+/g, '');
+          var labelA = formatCompactRupiah(valA).replace(/\s+/g, '');
+
+          var yT = barT.y - 4;
+          var yA = barA.y - 4;
+
+          var xDist = Math.abs(barA.x - barT.x);
+          if (xDist < 38 && Math.abs(yT - yA) < 13) {
+            if (valA >= valT) {
+              yA = Math.min(yA, yT - 12);
+            } else {
+              yT = Math.min(yT, yA - 12);
+            }
+          }
+
+          ctx2d.font = '600 9.5px "Plus Jakarta Sans", sans-serif';
+          ctx2d.fillStyle = '#64748b';
+          ctx2d.fillText(labelT, barT.x, yT);
+
+          ctx2d.font = '700 9.5px "Plus Jakarta Sans", sans-serif';
+          ctx2d.fillStyle = '#0f172a';
+          ctx2d.fillText(labelA, barA.x, yA);
+        }
+
+        ctx2d.restore();
+      }
+    };
+
+    targetChartInstances[cfg.key] = new Chart(ctx, {
+      type: 'bar',
+      plugins: [barValueLabelsPlugin],
+      data: {
+        labels: labels,
+        datasets: [
+          {
+            label: isMtd ? 'Target MTD' : 'Target Annual',
+            data: dataTarget,
+            backgroundColor: '#cbd5e1',
+            borderRadius: 6,
+            barPercentage: 0.78,
+            categoryPercentage: 0.68
+          },
+          {
+            label: isMtd ? 'Actual MTD' : 'Actual Annual',
+            data: dataActual,
+            backgroundColor: actualColors,
+            borderRadius: 6,
+            barPercentage: 0.78,
+            categoryPercentage: 0.68
+          }
+        ]
+      },
+      options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        layout: {
+          padding: { top: 28 }
+        },
+        interaction: {
+          mode: 'index',
+          intersect: false
+        },
+        plugins: {
+          legend: { display: false },
+          tooltip: {
+            backgroundColor: '#0f172a',
+            titleFont: { family: 'Plus Jakarta Sans', size: 12, weight: '700' },
+            bodyFont: { family: 'Plus Jakarta Sans', size: 12 },
+            padding: 12,
+            cornerRadius: 8,
+            callbacks: {
+              title: function (items) {
+                if (!items.length) return '';
+                var idx = items[0].dataIndex;
+                var pct = dataPct[idx] || 0;
+                return items[0].label + ' (' + pct.toFixed(1) + '%)';
+              },
+              label: function (context) {
+                return ' ' + context.dataset.label + ': Rp ' + formatRibuan(Math.round(context.parsed.y));
+              },
+              afterBody: function (items) {
+                if (!items.length) return '';
+                var idx = items[0].dataIndex;
+                var t = dataTarget[idx] || 0;
+                var a = dataActual[idx] || 0;
+                var diff = t - a;
+                if (diff > 0) {
+                  return '\nRemaining: Rp ' + formatRibuan(Math.round(diff));
+                }
+                return '\nSurplus: +Rp ' + formatRibuan(Math.round(Math.abs(diff)));
+              }
+            }
+          }
+        },
+        scales: {
+          x: {
+            grid: { display: false },
+            ticks: {
+              font: { family: 'Plus Jakarta Sans', weight: '700', size: 11 },
+              color: '#475569',
+              maxRotation: 35,
+              minRotation: 0
+            }
+          },
+          y: {
+            beginAtZero: true,
+            grace: '10%',
+            grid: { color: '#f1f5f9' },
+            ticks: {
+              font: { family: 'Plus Jakarta Sans', size: 11 },
+              color: '#64748b',
+              callback: function (value) {
+                return formatCompactRupiah(value);
+              }
+            }
+          }
+        }
+      }
+    });
+  }
+</script>

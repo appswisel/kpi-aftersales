@@ -1,0 +1,929 @@
+<!DOCTYPE html>
+<html lang="id">
+
+<head>
+  <meta charset="utf-8">
+  <title>Portal KPI Aftersales</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+
+  <!-- Konfigurasi PWA & Mobile Web App -->
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="theme-color" content="#2d5e30">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="KPI Aftersales">
+  <link rel="apple-touch-icon"
+    href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%232563eb'/%3E%3Cpath d='M32 18a14 14 0 0 0-14 14h4a10 10 0 0 1 20 0h4a14 14 0 0 0-14-14zm0 10a4 4 0 1 0 4 4 4 4 0 0 0-4-4zm0 8a6 6 0 0 1-6-6h-6a12 12 0 0 0 24 0h-6a6 6 0 0 1-6 6z' fill='%23fff'/%3E%3C/svg%3E">
+  <link rel="manifest"
+    href="data:application/manifest+json,%7B%22name%22%3A%22Portal%20KPI%20Aftersales%22%2C%22short_name%22%3A%22KPI%20Aftersales%22%2C%22display%22%3A%22standalone%22%2C%22background_color%22%3A%22%23f8fafc%22%2C%22theme_color%22%3A%22%230f172a%22%2C%22icons%22%3A%5B%7B%22src%22%3A%22data%3Aimage%2Fsvg%2Bxml%2C%253Csvg%2520xmlns%3D%27http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%27%2520viewBox%3D%270%25200%252064%252064%27%253E%253Crect%2520width%3D%2764%27%2520height%3D%2764%27%2520rx%3D%2716%27%2520fill%3D%27%25232563eb%27%2F%253E%253C%2Fsvg%253E%22%2C%22sizes%22%3A%22192x192%22%2C%22type%22%3A%22image%2Fsvg%2Bxml%22%7D%5D%7D">
+
+  <!-- Fonts, Bootstrap, Icons, Chart.js -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap"
+    rel="stylesheet">
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
+  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+
+  <style>
+    :root {
+      --primary-color: #2563eb;
+      --primary-hover: #1d4ed8;
+      --bg-surface: #f8fafc;
+      --text-main: #0f172a;
+      --text-muted: #64748b;
+      --border-color: #e2e8f0;
+      --border-subtle: #f1f5f9;
+      --radius-card: 16px;
+      --radius-section: 14px;
+      --radius-control: 10px;
+      --radius-badge: 8px;
+      --shadow-card: 0 4px 20px -2px rgba(15, 23, 42, 0.04), 0 0 1px 1px rgba(15, 23, 42, 0.02);
+      --shadow-hover: 0 8px 24px -4px rgba(15, 23, 42, 0.07);
+    }
+
+    body {
+      background-color: var(--bg-surface);
+      font-family: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
+      color: var(--text-main);
+      -webkit-font-smoothing: antialiased;
+    }
+
+    /* Navbar Modern SaaS - Soft John Deere Green */
+    .custom-navbar {
+      background: linear-gradient(135deg, rgba(45, 94, 48, 0.96), rgba(35, 76, 38, 0.96));
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      border-bottom: 1px solid rgba(255, 255, 255, 0.14);
+    }
+
+    .brand-logo {
+      font-weight: 800;
+      letter-spacing: -0.5px;
+      font-size: 1.15rem;
+    }
+
+    .nav-link-saas {
+      color: rgba(240, 253, 244, 0.8);
+      font-weight: 600;
+      font-size: 0.86rem;
+      padding: 0.5rem 0.85rem;
+      border-radius: var(--radius-control);
+      transition: background-color 0.2s ease, color 0.2s ease, transform 0.15s ease;
+      text-decoration: none;
+      cursor: pointer;
+    }
+
+    .nav-link-saas:hover {
+      color: #ffffff;
+      background-color: rgba(255, 255, 255, 0.12);
+    }
+
+    .nav-link-saas.active {
+      color: #ffffff;
+      background-color: #3f8f37;
+      border: 1px solid rgba(255, 255, 255, 0.22);
+      box-shadow: 0 4px 12px rgba(20, 56, 22, 0.28);
+    }
+
+    .dropdown-menu-dark {
+      background-color: #244c27;
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      border-radius: 12px;
+      box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.28);
+    }
+
+    .dropdown-item {
+      font-weight: 500;
+      font-size: 0.86rem;
+      border-radius: var(--radius-badge);
+      margin: 2px 6px;
+      width: calc(100% - 12px);
+    }
+
+    /* Card Umum Modern (One System) */
+    .saas-card {
+      background: #ffffff;
+      border-radius: var(--radius-card);
+      border: 1px solid var(--border-color);
+      box-shadow: var(--shadow-card);
+    }
+
+    /* Tag Divisi Seragam */
+    .badge-part-tag {
+      background-color: #eff6ff;
+      color: #1d4ed8;
+      border: 1px solid #dbeafe;
+      font-weight: 700;
+      border-radius: var(--radius-badge);
+      font-size: 0.74rem;
+      letter-spacing: 0.4px;
+      padding: 0.3rem 0.6rem;
+      display: inline-flex;
+      align-items: center;
+      gap: 0.3rem;
+    }
+
+    .badge-service-tag {
+      background-color: #f0fdf4;
+      color: #15803d;
+      border: 1px solid #bbf7d0;
+      font-weight: 700;
+      border-radius: var(--radius-badge);
+      font-size: 0.74rem;
+      letter-spacing: 0.4px;
+      padding: 0.3rem 0.6rem;
+      display: inline-flex;
+      align-items: center;
+      gap: 0.3rem;
+    }
+
+    /* Soft Modern Status Badges (One System) */
+    .badge-soft-success,
+    .badge-status-won {
+      background-color: #dcfce7;
+      color: #15803d;
+      border: 1px solid #bbf7d0;
+      font-weight: 700;
+      font-size: 0.76rem;
+      padding: 4px 10px;
+      border-radius: var(--radius-badge);
+      display: inline-block;
+    }
+
+    .badge-soft-warning {
+      background-color: #fef9c3;
+      color: #a16207;
+      border: 1px solid #fde68a;
+      font-weight: 700;
+      font-size: 0.76rem;
+      padding: 4px 10px;
+      border-radius: var(--radius-badge);
+      display: inline-block;
+    }
+
+    .badge-soft-danger,
+    .badge-status-lost {
+      background-color: #fee2e2;
+      color: #b91c1c;
+      border: 1px solid #fecaca;
+      font-weight: 700;
+      font-size: 0.76rem;
+      padding: 4px 10px;
+      border-radius: var(--radius-badge);
+      display: inline-block;
+    }
+
+    .badge-soft-secondary {
+      background-color: #f1f5f9;
+      color: #475569;
+      border: 1px solid #e2e8f0;
+      font-weight: 600;
+      font-size: 0.76rem;
+      padding: 4px 10px;
+      border-radius: var(--radius-badge);
+      display: inline-block;
+    }
+
+    .badge-status-onprogress {
+      background-color: #eff6ff;
+      color: #1d4ed8;
+      border: 1px solid #bfdbfe;
+      font-weight: 700;
+      font-size: 0.76rem;
+      padding: 4px 10px;
+      border-radius: var(--radius-badge);
+      display: inline-block;
+    }
+
+    /* Tabel SaaS Terpadu */
+    .table-saas {
+      border-collapse: separate;
+      border-spacing: 0;
+      margin-bottom: 0;
+    }
+
+    .table-saas thead th {
+      font-size: 0.73rem;
+      letter-spacing: 0.4px;
+      text-transform: uppercase;
+      font-weight: 700;
+      vertical-align: middle;
+      padding: 12px 14px;
+      border-bottom: 1px solid var(--border-color);
+      color: #475569;
+      background-color: #f8fafc;
+      line-height: 1.35;
+    }
+
+    .table-saas tbody td {
+      padding: 12px 14px;
+      font-size: 0.84rem;
+      vertical-align: middle;
+      border-top: 1px solid var(--border-subtle);
+      transition: background-color 0.15s ease;
+    }
+
+    .table-saas tbody tr:hover td {
+      background-color: #f8fafc;
+    }
+
+    /* Form Card, Stepper & Readonly (One System) */
+    .form-section-card {
+      background: #ffffff;
+      border: 1px solid var(--border-color);
+      border-radius: var(--radius-section);
+      padding: 1.35rem;
+      margin-bottom: 1.25rem;
+    }
+
+    .section-badge-step {
+      width: 28px;
+      height: 28px;
+      border-radius: var(--radius-badge);
+      background-color: #eff6ff;
+      color: var(--primary-color);
+      font-weight: 800;
+      font-size: 0.82rem;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      margin-right: 10px;
+      flex-shrink: 0;
+    }
+
+    .form-label-caps {
+      font-size: 0.74rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+      color: var(--text-muted);
+    }
+
+    .readonly-calc,
+    .readonly-total {
+      background-color: #f8fafc !important;
+      color: var(--text-main) !important;
+      border: 1px dashed #cbd5e1 !important;
+      font-weight: 700 !important;
+    }
+
+    .form-control,
+    .form-select {
+      border-radius: var(--radius-control);
+      border-color: var(--border-color);
+    }
+
+    .input-group .form-control,
+    .input-group .form-select,
+    .input-group .input-group-text,
+    .input-group .btn {
+      border-radius: var(--radius-control);
+    }
+
+    .input-group> :not(:last-child) {
+      border-top-right-radius: 0;
+      border-bottom-right-radius: 0;
+    }
+
+    .input-group> :not(:first-child) {
+      border-top-left-radius: 0;
+      border-bottom-left-radius: 0;
+    }
+
+    .form-control:focus,
+    .form-select:focus {
+      border-color: #93c5fd;
+      box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.12);
+    }
+
+    .currency-input {
+      font-weight: 600;
+      color: var(--text-main);
+    }
+
+    /* User Profile Badge */
+    .user-profile-badge {
+      background: rgba(255, 255, 255, 0.12);
+      border: 1px solid rgba(255, 255, 255, 0.18);
+      border-radius: 999px;
+      padding: 4px 12px;
+      color: #f0fdf4;
+      font-size: 0.82rem;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    /* Buttons & Micro-interactions */
+    .btn {
+      border-radius: var(--radius-control);
+      transition: transform 0.15s ease, box-shadow 0.15s ease, background-color 0.15s ease, border-color 0.15s ease;
+    }
+
+    .btn:active:not(:disabled) {
+      transform: translateY(1px);
+    }
+
+    .btn-primary {
+      background-color: var(--primary-color);
+      border-color: var(--primary-color);
+    }
+
+    .btn-primary:hover {
+      background-color: var(--primary-hover);
+      border-color: var(--primary-hover);
+      transform: translateY(-1px);
+    }
+
+    .btn-icon-action {
+      min-width: 38px;
+      min-height: 38px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      border-radius: var(--radius-badge);
+      border: 1px solid var(--border-color);
+      background-color: #f8fafc;
+      color: #334155;
+      padding: 0.35rem 0.5rem;
+    }
+
+    .btn-icon-action:hover {
+      background-color: #eff6ff;
+      border-color: #bfdbfe;
+      color: var(--primary-color);
+      transform: translateY(-1px);
+    }
+
+    .page-title {
+      font-weight: 700;
+      color: var(--text-main);
+      letter-spacing: -0.5px;
+      margin-bottom: 0;
+    }
+
+    /* Mobile & Tablet Horizontal Navbar */
+    @media (max-width: 991.98px) {
+      #navMenu .navbar-nav {
+        flex-direction: row;
+        flex-wrap: wrap;
+        justify-content: flex-start;
+        align-items: center;
+        gap: 6px;
+        padding-top: 10px;
+        border-top: 1px solid rgba(255, 255, 255, 0.08);
+      }
+
+      #navMenu .nav-link-saas {
+        display: inline-flex;
+        align-items: center;
+        padding: 0.42rem 0.72rem;
+        font-size: 0.82rem;
+        white-space: nowrap;
+      }
+
+      #navMenu .dropdown-menu {
+        position: absolute;
+      }
+
+      #navMenu .navbar-nav>li:last-child {
+        margin-left: auto;
+        margin-top: 0 !important;
+      }
+    }
+
+    /* Mobile & Tap-size Polish (390px / 320px) */
+    @media (max-width: 575.98px) {
+      #navMenu .navbar-nav>li:last-child {
+        width: 100%;
+        justify-content: space-between;
+        padding-top: 8px;
+        margin-top: 4px !important;
+        border-top: 1px solid rgba(255, 255, 255, 0.08);
+      }
+
+      .btn-mobile-full {
+        width: 100%;
+      }
+
+      .btn-icon-action {
+        min-width: 44px;
+        min-height: 44px;
+      }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+
+      *,
+      *::before,
+      *::after {
+        transition-duration: 0.01ms !important;
+        animation-duration: 0.01ms !important;
+      }
+    }
+  </style>
+</head>
+
+<body>
+
+  <!-- Top Navigation Header -->
+  <nav class="navbar navbar-expand-lg custom-navbar sticky-top py-2 mb-4">
+    <div class="container">
+      <span class="navbar-brand text-white d-flex align-items-center brand-logo">
+        <span
+          class="bg-white rounded-3 me-2 d-inline-flex align-items-center justify-content-center shadow-sm overflow-hidden"
+          style="width: 36px; height: 36px; padding: 2px;">
+          <img
+            src="data:image/jpeg;base64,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"
+            alt="Indomobil Group" style="width: 100%; height: 100%; object-fit: contain;">
+        </span>
+        Portal KPI Aftersales
+      </span>
+
+      <button class="navbar-toggler border-0 text-white" type="button" data-bs-toggle="collapse"
+        data-bs-target="#navMenu">
+        <i class="bi bi-list fs-3"></i>
+      </button>
+
+      <div class="collapse navbar-collapse" id="navMenu">
+        <ul class="navbar-nav ms-auto gap-1 my-2 my-lg-0 align-items-center">
+          <li class="nav-item">
+            <a class="nav-link-saas active" id="btnNavDashboard" onclick="switchModule('dashboard')">
+              <i class="bi bi-grid-1x2-fill me-1"></i> Dashboard
+            </a>
+          </li>
+
+          <!-- Dropdown Menu PART -->
+          <li class="nav-item dropdown">
+            <a class="nav-link-saas dropdown-toggle" href="#" id="dropdownPart" role="button" data-bs-toggle="dropdown">
+              <i class="bi bi-box-seam me-1"></i> PART
+            </a>
+            <ul class="dropdown-menu dropdown-menu-dark shadow">
+              <li><a class="dropdown-item py-2" onclick="switchModule('kpi_part')"><i
+                    class="bi bi-clipboard2-data me-2"></i> KPI Part Bulanan</a></li>
+              <li><a class="dropdown-item py-2" onclick="switchModule('quotation_part')"><i
+                    class="bi bi-file-earmark-spreadsheet me-2"></i> Activity Log</a></li>
+              <li><a class="dropdown-item py-2" onclick="switchModule('sppd')"><i class="bi bi-geo-alt-fill me-2"></i>
+                  SPPD</a></li>
+            </ul>
+          </li>
+
+          <!-- Dropdown Menu SERVICE -->
+          <li class="nav-item dropdown">
+            <a class="nav-link-saas dropdown-toggle" href="#" id="dropdownService" role="button"
+              data-bs-toggle="dropdown">
+              <i class="bi bi-tools me-1"></i> SERVICE
+            </a>
+            <ul class="dropdown-menu dropdown-menu-dark shadow">
+              <li><a class="dropdown-item py-2" onclick="switchModule('kpi_service')"><i
+                    class="bi bi-clipboard2-pulse me-2"></i> KPI Service Bulanan</a></li>
+            </ul>
+          </li>
+
+          <!-- User Session Status & Logout -->
+          <li class="nav-item ms-lg-3 mt-2 mt-lg-0 d-flex align-items-center gap-2">
+            <div class="user-profile-badge" id="navUserBadge">
+              <i class="bi bi-person-circle" style="color: #bbf7d0;"></i>
+              <span id="navUserName">Guest</span>
+              <span class="badge bg-secondary rounded-pill" id="navUserRole">User</span>
+            </div>
+            <button class="btn btn-outline-danger btn-sm rounded-pill px-2 py-1" onclick="handleLogout()"
+              title="Keluar / Ganti Akun">
+              <i class="bi bi-box-arrow-right"></i>
+            </button>
+          </li>
+        </ul>
+      </div>
+    </div>
+  </nav>
+
+  <!-- Container Modular -->
+  <div class="container pb-5">
+    <?!= include('dashboard'); ?>
+    <?!= include('kpi_part'); ?>
+    <?!= include('quotation_part'); ?>
+    <?!= include('sppd'); ?>
+    <?!= include('kpi_service'); ?>
+  </div>
+
+  <!-- ================= BANNER KONFIRMASI INSTALL PWA (MOBILE) ================= -->
+  <div id="pwaInstallBanner" class="position-fixed bottom-0 start-0 end-0 p-3 d-none" style="z-index: 1045;">
+    <div class="saas-card p-3 shadow-lg mx-auto border border-primary border-opacity-25"
+      style="max-width: 480px; background: #0f172a; color: #f8fafc;">
+      <div class="d-flex align-items-center justify-content-between gap-2">
+        <div class="d-flex align-items-center gap-2 min-w-0">
+          <span
+            class="p-2 bg-primary rounded-3 text-white d-inline-flex align-items-center justify-content-center flex-shrink-0"
+            style="width: 38px; height: 38px;">
+            <i class="bi bi-phone-fill"></i>
+          </span>
+          <div class="min-w-0">
+            <div class="fw-bold small text-white text-truncate">Pasang Portal KPI Aftersales</div>
+            <div class="text-white-50" style="font-size: 0.74rem;">Akses lebih cepat dari layar utama HP</div>
+          </div>
+        </div>
+        <div class="d-flex align-items-center gap-1 flex-shrink-0">
+          <button type="button" class="btn btn-primary btn-sm fw-bold px-3" id="btnPwaInstallAction"
+            onclick="handlePwaInstallClick()">
+            Pasang
+          </button>
+          <button type="button" class="btn btn-link text-white-50 btn-sm p-1" onclick="dismissPwaPrompt()"
+            title="Tutup">
+            <i class="bi bi-x-lg"></i>
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ================= MODAL PANDUAN INSTALL PWA ================= -->
+  <div class="modal fade" id="modalPwaGuide" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered" style="max-width: 400px;">
+      <div class="modal-content border-0 saas-card p-3 p-md-4 shadow-lg">
+        <div class="modal-body p-0">
+          <div class="text-center mb-3">
+            <div class="p-3 bg-primary bg-opacity-10 text-primary rounded-4 d-inline-flex mb-2">
+              <i class="bi bi-phone-vibrate-fill fs-2"></i>
+            </div>
+            <h5 class="fw-bold text-dark mb-1">Pasang ke Layar Utama</h5>
+            <p class="text-muted small mb-0">Tambahkan Portal KPI Aftersales agar bisa dibuka seperti aplikasi.</p>
+          </div>
+
+          <div id="pwaGuideSteps" class="p-3 bg-light rounded-3 border small mb-3"></div>
+
+          <div class="d-flex gap-2">
+            <button type="button" class="btn btn-light border fw-semibold flex-fill" data-bs-dismiss="modal"
+              onclick="dismissPwaPrompt()">Jangan Tampilkan Lagi</button>
+            <button type="button" class="btn btn-primary fw-bold flex-fill" data-bs-dismiss="modal">Mengerti</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ================= MODAL LOGIN (STATIC BACKDROP) ================= -->
+  <div class="modal fade" id="modalLogin" data-bs-backdrop="static" data-bs-keyboard="false" tabindex="-1">
+    <div class="modal-dialog modal-dialog-centered" style="max-width: 390px;">
+      <div class="modal-content border-0 saas-card p-3 p-md-4 shadow-lg">
+        <div class="modal-body">
+          <div class="text-center mb-4">
+            <div class="p-3 bg-primary bg-opacity-10 text-primary rounded-4 d-inline-flex mb-2">
+              <i class="bi bi-shield-lock-fill fs-2"></i>
+            </div>
+            <h5 class="fw-bold mb-1">Masuk Portal Aftersales</h5>
+            <p class="text-muted small mb-0">Gunakan kredensial akun terdaftar Anda</p>
+          </div>
+
+          <div id="loginAlert" class="alert alert-danger py-2 small d-none rounded-3"></div>
+
+          <form id="formLogin" onsubmit="handleLoginSubmit(event)">
+            <div class="mb-3">
+              <label class="form-label small fw-bold text-muted text-uppercase"
+                style="letter-spacing: 0.5px;">Username</label>
+              <div class="input-group">
+                <span class="input-group-text bg-light border-end-0 text-muted"><i class="bi bi-person"></i></span>
+                <input type="text" class="form-control border-start-0 ps-0 fw-semibold" id="loginUsername"
+                  placeholder="Contoh: jakarta" required>
+              </div>
+            </div>
+
+            <div class="mb-4">
+              <label class="form-label small fw-bold text-muted text-uppercase" style="letter-spacing: 0.5px;">PIN
+                Akses</label>
+              <div class="input-group">
+                <span class="input-group-text bg-light border-end-0 text-muted"><i class="bi bi-key"></i></span>
+                <input type="password" class="form-control border-start-0 ps-0 fw-semibold" id="loginPin"
+                  placeholder="Masukkan PIN" maxlength="10" required>
+              </div>
+            </div>
+
+            <button type="submit" class="btn btn-primary w-100 py-2 fw-bold shadow-sm" id="btnLoginSubmit">
+              <i class="bi bi-box-arrow-in-right me-1"></i> Masuk Sekarang
+            </button>
+          </form>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    var currentUser = null;
+    var globalPartData = { records: [], allCabang: [] };
+    var globalQuotData = { records: [], allCabang: [] };
+    var globalTargetPartData = { records: [] };
+    var globalTargetServiceData = { records: [] };
+    var idleTimer = null;
+
+    function formatBulanTahun(periodeStr) {
+      if (!periodeStr || !periodeStr.includes('-')) return periodeStr;
+      var parts = periodeStr.split('-');
+      var year = parts[0];
+      var monthIndex = parseInt(parts[1], 10) - 1;
+      var months = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
+      return (months[monthIndex] || '') + ' ' + year;
+    }
+
+    function formatRibuan(val) {
+      if (val === undefined || val === null || val === '') return '0';
+      var clean = String(val).replace(/\D/g, '');
+      return clean === '' ? '0' : new Intl.NumberFormat('id-ID').format(clean);
+    }
+
+    function unformatRibuan(str) {
+      var clean = String(str).replace(/\D/g, '');
+      return clean === '' ? 0 : Number(clean);
+    }
+
+    function checkSession() {
+      var saved = sessionStorage.getItem('aftersales_auth_user');
+      if (saved) {
+        try {
+          currentUser = JSON.parse(saved);
+          applyUserRoleAccess();
+          initData();
+          startIdleTimer();
+          return;
+        } catch (e) {
+          sessionStorage.removeItem('aftersales_auth_user');
+        }
+      }
+
+      var modalEl = document.getElementById('modalLogin');
+      if (modalEl) {
+        var modal = new bootstrap.Modal(modalEl);
+        modal.show();
+      }
+    }
+
+    function handleLoginSubmit(e) {
+      e.preventDefault();
+      var u = document.getElementById('loginUsername').value;
+      var p = document.getElementById('loginPin').value;
+      var btn = document.getElementById('btnLoginSubmit');
+      var alertBox = document.getElementById('loginAlert');
+
+      btn.disabled = true;
+      btn.innerHTML = '<span class="spinner-border spinner-border-sm me-2"></span>Memverifikasi...';
+      alertBox.classList.add('d-none');
+
+      google.script.run.withSuccessHandler(function (res) {
+        btn.disabled = false;
+        btn.innerHTML = '<i class="bi bi-box-arrow-in-right me-1"></i> Masuk Sekarang';
+
+        if (res.success) {
+          currentUser = res.user;
+          sessionStorage.setItem('aftersales_auth_user', JSON.stringify(currentUser));
+
+          var modalEl = document.getElementById('modalLogin');
+          var modal = bootstrap.Modal.getInstance(modalEl);
+          if (modal) modal.hide();
+
+          applyUserRoleAccess();
+          initData();
+          startIdleTimer();
+        } else {
+          alertBox.innerText = res.message;
+          alertBox.classList.remove('d-none');
+        }
+      }).authenticateUser(u, p);
+    }
+
+    function handleLogout() {
+      if (confirm("Apakah Anda yakin ingin keluar dari akun ini?")) {
+        clearTimeout(idleTimer);
+        sessionStorage.removeItem('aftersales_auth_user');
+        sessionStorage.clear();
+        currentUser = null;
+        location.reload();
+      }
+    }
+
+    function resetIdleTimer() {
+      if (!currentUser) return;
+      clearTimeout(idleTimer);
+      idleTimer = setTimeout(function () {
+        alert('Sesi Anda berakhir karena tidak ada aktivitas selama 15 menit. Silakan login kembali.');
+        sessionStorage.removeItem('aftersales_auth_user');
+        sessionStorage.clear();
+        currentUser = null;
+        location.reload();
+      }, 15 * 60 * 1000);
+    }
+
+    function startIdleTimer() {
+      resetIdleTimer();
+      window.onmousemove = resetIdleTimer;
+      window.onkeydown = resetIdleTimer;
+      window.onclick = resetIdleTimer;
+      window.onscroll = resetIdleTimer;
+    }
+
+    function applyUserRoleAccess() {
+      if (!currentUser) return;
+
+      var navUser = document.getElementById('navUserName');
+      if (navUser) navUser.innerText = currentUser.nama || currentUser.username;
+
+      var roleBadge = document.getElementById('navUserRole');
+      if (roleBadge) {
+        roleBadge.innerText = currentUser.role.toUpperCase();
+        roleBadge.className = currentUser.role === 'admin' ? 'badge bg-danger rounded-pill' : 'badge bg-primary rounded-pill';
+      }
+
+      var selPartCabang = document.getElementById('cabang');
+      if (selPartCabang && currentUser.role !== 'admin') {
+        selPartCabang.value = currentUser.cabang;
+        selPartCabang.disabled = true;
+      }
+
+      var selQuotCabang = document.getElementById('q_cabang');
+      if (selQuotCabang && currentUser.role !== 'admin') {
+        selQuotCabang.value = currentUser.cabang;
+        selQuotCabang.disabled = true;
+      }
+
+      var filterQuotCabang = document.getElementById('filterQuotCabang');
+      if (filterQuotCabang && currentUser.role !== 'admin') {
+        filterQuotCabang.value = currentUser.cabang;
+        filterQuotCabang.disabled = true;
+      }
+
+      // Kunci cabang otomatis untuk modul Service jika bukan admin (ID: s_cabang)
+      var selSrvCabang = document.getElementById('s_cabang');
+      if (selSrvCabang && currentUser.role !== 'admin') {
+        selSrvCabang.value = currentUser.cabang;
+        selSrvCabang.disabled = true;
+      }
+
+      var selSppdCabang = document.getElementById('sppdCabang');
+      if (selSppdCabang && currentUser.role !== 'admin') {
+        selSppdCabang.value = currentUser.cabang;
+        selSppdCabang.disabled = true;
+      }
+
+      var filterSppdCabang = document.getElementById('sppdFilterCabang');
+      if (filterSppdCabang && currentUser.role !== 'admin') {
+        filterSppdCabang.value = currentUser.cabang;
+        filterSppdCabang.disabled = true;
+      }
+    }
+
+    function switchModule(mod) {
+      document.getElementById('viewDashboard').classList.add('d-none');
+      document.getElementById('viewPart').classList.add('d-none');
+      document.getElementById('viewQuotation').classList.add('d-none');
+      document.getElementById('viewService').classList.add('d-none');
+      if (document.getElementById('viewSppd')) document.getElementById('viewSppd').classList.add('d-none');
+
+      if (document.getElementById('viewFormPart')) document.getElementById('viewFormPart').classList.add('d-none');
+      if (document.getElementById('viewFormQuotation')) document.getElementById('viewFormQuotation').classList.add('d-none');
+      if (document.getElementById('viewFormService')) document.getElementById('viewFormService').classList.add('d-none');
+
+      document.getElementById('btnNavDashboard').classList.remove('active');
+      document.getElementById('dropdownPart').classList.remove('active');
+      document.getElementById('dropdownService').classList.remove('active');
+
+      if (mod === 'dashboard') {
+        document.getElementById('viewDashboard').classList.remove('d-none');
+        document.getElementById('btnNavDashboard').classList.add('active');
+        if (typeof renderDashboard === 'function') renderDashboard();
+      } else if (mod === 'kpi_part') {
+        document.getElementById('viewPart').classList.remove('d-none');
+        document.getElementById('dropdownPart').classList.add('active');
+        if (typeof backToPartBulanList === 'function') backToPartBulanList();
+      } else if (mod === 'quotation_part') {
+        document.getElementById('viewQuotation').classList.remove('d-none');
+        document.getElementById('dropdownPart').classList.add('active');
+        if (typeof loadQuotationModule === 'function') loadQuotationModule();
+      } else if (mod === 'sppd') {
+        document.getElementById('viewSppd').classList.remove('d-none');
+        document.getElementById('dropdownPart').classList.add('active');
+        if (typeof loadSppdModule === 'function') loadSppdModule();
+      } else if (mod === 'kpi_service') {
+        document.getElementById('viewService').classList.remove('d-none');
+        document.getElementById('dropdownService').classList.add('active');
+        if (typeof loadServiceModule === 'function') loadServiceModule();
+      }
+    }
+
+    function initData() {
+      google.script.run.withSuccessHandler(function (res) {
+        globalPartData = res || { records: [], allCabang: [] };
+        if (typeof populateCabangDropdown === 'function') populateCabangDropdown();
+        if (typeof populatePeriodeFilters === 'function') populatePeriodeFilters();
+        if (typeof renderDashboard === 'function') renderDashboard();
+        if (typeof renderPartBulanList === 'function') renderPartBulanList();
+        applyUserRoleAccess();
+      }).getKpiPartData();
+
+      if (typeof loadQuotationModule === 'function') {
+        loadQuotationModule();
+      }
+
+      if (typeof loadServiceModule === 'function') {
+        loadServiceModule();
+      }
+
+      if (typeof loadSppdModule === 'function') {
+        loadSppdModule();
+      }
+
+      google.script.run.withSuccessHandler(function (res) {
+        globalTargetPartData = res || { records: [] };
+        if (typeof renderTargetPartChart === 'function') renderTargetPartChart();
+      }).getTargetPartData();
+
+      google.script.run.withSuccessHandler(function (res) {
+        globalTargetServiceData = res || { records: [] };
+        if (typeof renderTargetServiceChart === 'function') renderTargetServiceChart();
+      }).getTargetServiceData();
+
+      initPwaInstallPrompt();
+    }
+
+    var deferredPwaPrompt = null;
+
+    window.addEventListener('beforeinstallprompt', function (e) {
+      e.preventDefault();
+      deferredPwaPrompt = e;
+      initPwaInstallPrompt();
+    });
+
+    function initPwaInstallPrompt() {
+      var banner = document.getElementById('pwaInstallBanner');
+      if (!banner) return;
+
+      var isStandalone = (window.matchMedia && window.matchMedia('(display-mode: standalone)').matches) || window.navigator.standalone === true;
+      var isDismissed = localStorage.getItem('kpi_pwa_prompt_dismissed') === '1';
+      var isMobile = /Android|iPhone|iPad|iPod/i.test(navigator.userAgent) || window.innerWidth <= 768;
+
+      if (!currentUser || isStandalone || isDismissed || (!isMobile && !deferredPwaPrompt)) {
+        return;
+      }
+
+      banner.classList.remove('d-none');
+    }
+
+    function handlePwaInstallClick() {
+      if (deferredPwaPrompt) {
+        deferredPwaPrompt.prompt();
+        deferredPwaPrompt.userChoice.then(function (choice) {
+          deferredPwaPrompt = null;
+          if (choice && choice.outcome === 'accepted') {
+            dismissPwaPrompt();
+          }
+        });
+        return;
+      }
+
+      var isIos = /iPhone|iPad|iPod/i.test(navigator.userAgent);
+      var stepsEl = document.getElementById('pwaGuideSteps');
+      if (stepsEl) {
+        if (isIos) {
+          stepsEl.innerHTML =
+            '<div class="fw-bold text-dark mb-2"><i class="bi bi-apple me-1"></i> Pengguna iPhone / iPad (Safari):</div>' +
+            '<ol class="mb-0 ps-3">' +
+            '<li class="mb-1">Ketuk tombol <strong>Bagikan (Share)</strong> <i class="bi bi-box-arrow-up"></i> di bilah bawah Safari.</li>' +
+            '<li>Pilih <strong>Tambah ke Layar Utama (Add to Home Screen)</strong>, lalu ketuk <strong>Tambah</strong>.</li>' +
+            '</ol>';
+        } else {
+          stepsEl.innerHTML =
+            '<div class="fw-bold text-dark mb-2"><i class="bi bi-android2 text-success me-1"></i> Pengguna Android (Chrome):</div>' +
+            '<ol class="mb-0 ps-3">' +
+            '<li class="mb-1">Ketuk ikon menu <strong>titik tiga (⋮)</strong> di pojok kanan atas browser.</li>' +
+            '<li>Pilih <strong>Tambahkan ke layar utama</strong> atau <strong>Install app</strong>, lalu konfirmasi <strong>Tambahkan</strong>.</li>' +
+            '</ol>';
+        }
+      }
+
+      var modalEl = document.getElementById('modalPwaGuide');
+      if (modalEl) {
+        bootstrap.Modal.getOrCreateInstance(modalEl).show();
+      }
+    }
+
+    function dismissPwaPrompt() {
+      localStorage.setItem('kpi_pwa_prompt_dismissed', '1');
+      var banner = document.getElementById('pwaInstallBanner');
+      if (banner) banner.classList.add('d-none');
+    }
+
+    window.onload = function () {
+      var now = new Date();
+      var defaultPeriode = now.getFullYear() + '-' + String(now.getMonth() + 1).padStart(2, '0');
+
+      var periodeElem = document.getElementById('periode');
+      if (periodeElem) periodeElem.value = defaultPeriode;
+
+      var srvPeriodeElem = document.getElementById('s_periode');
+      if (srvPeriodeElem) srvPeriodeElem.value = defaultPeriode;
+
+      checkSession();
+    };
+  </script>
+</body>
+
+</html>

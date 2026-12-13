@@ -13,7 +13,7 @@ $index = [regex]::Replace($index, $manifestPattern, '<link rel="manifest" href="
 $shim = @'
   <script>
     // GANTI URL INI dengan URL Web App Google Apps Script (.../exec) milik kamu
-    window.GAS_API_URL = "https://script.google.com/macros/s/GANTI_DENGAN_DEPLOYMENT_ID_KAMU/exec";
+    window.GAS_API_URL = "https://script.google.com/macros/s/AKfycbxnHD8qLVzR_1MX5LA044zSUGhx7E86Borf71Mx6bEfvdhZANqKs-UNjRW2iacHY4zv2A/exec";
 
     // Polyfill google.script.run -> fetch() ke doPost(e) di form_kpi.js
     if (!window.google || !window.google.script || !window.google.script.run) {

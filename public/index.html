@@ -5206,9 +5206,10 @@
 
       var isStandalone = (window.matchMedia && window.matchMedia('(display-mode: standalone)').matches) || window.navigator.standalone === true;
       var isDismissed = localStorage.getItem('kpi_pwa_prompt_dismissed') === '1';
-      var isMobile = /Android|iPhone|iPad|iPod/i.test(navigator.userAgent) || window.innerWidth <= 768;
+      var isMobile = /Android|iPhone|iPad|iPod/i.test(navigator.userAgent);
 
-      if (!currentUser || isStandalone || isDismissed || (!isMobile && !deferredPwaPrompt)) {
+      if (!currentUser || isStandalone || isDismissed || !isMobile) {
+        banner.classList.add('d-none');
         return;
       }
 

@@ -7,31 +7,117 @@
         <div class="d-flex align-items-center gap-2 mb-1">
           <span class="badge badge-part-tag"><i class="bi bi-box-seam me-1"></i> DIVISI PART</span>
         </div>
-        <h3 class="page-title">Rekap KPI Part Bulanan</h3>
-        <p class="text-muted small mb-0">Rangkuman kinerja aftersales part per periode kalender</p>
+        <h3 class="page-title">Dashboard KPI Part</h3>
+        <p class="text-muted small mb-0">Rangkuman kinerja aftersales part per cabang</p>
       </div>
-      <button class="btn btn-primary fw-bold shadow-sm px-3 py-2 btn-mobile-full" onclick="openPartForm()">
-        <i class="bi bi-plus-circle me-1"></i> Input KPI Part
-      </button>
+      <div class="d-flex align-items-center gap-2 flex-wrap">
+        <div class="input-group input-group-sm" style="width: auto;">
+          <span class="input-group-text bg-white fw-bold text-muted"><i class="bi bi-calendar3"></i></span>
+          <input type="month" id="filterPartPeriode" class="form-control fw-bold bg-white"
+            onchange="renderPartBulanList()" title="Filter Periode Bulan">
+          <button class="btn btn-outline-secondary fw-semibold" type="button"
+            onclick="clearPartPeriodeFilter()" title="Tampilkan Semua Bulan">
+            Semua
+          </button>
+        </div>
+        <button class="btn btn-primary fw-bold shadow-sm px-3 py-2 text-nowrap btn-mobile-full" onclick="openPartForm()">
+          <i class="bi bi-plus-circle me-1"></i> Input KPI Part
+        </button>
+      </div>
+    </div>
+
+    <!-- Summary Card 4 Metrik Part (Periode Terbaru) -->
+    <div class="saas-card p-3 mb-4 border-start border-4 border-primary"
+      style="background: linear-gradient(180deg, #f0f6ff 0%, #f8fafc 100%);">
+      <div class="d-flex align-items-center justify-content-between gap-2 mb-2 flex-wrap">
+        <div class="d-flex align-items-center gap-2">
+          <span class="badge bg-primary text-white fw-bold px-2 py-1"><i class="bi bi-bar-chart-line-fill me-1"></i> SUMMARY PART</span>
+          <span class="small fw-bold text-dark">Ringkasan Kinerja Cabang</span>
+        </div>
+        <span class="badge bg-white text-muted border shadow-xs" id="partSummaryScopeBadge">-</span>
+      </div>
+      <div class="row g-2">
+        <div class="col-12 col-sm-6 col-lg-3">
+          <div class="p-2 px-3 bg-white rounded-3 border shadow-sm h-100">
+            <div class="d-flex justify-content-between align-items-center">
+              <div class="text-muted fw-semibold" style="font-size: 0.72rem;">Quotation Hit Rate</div>
+              <span class="badge bg-primary bg-opacity-10 text-primary" style="font-size: 0.68rem;">PO / Quot</span>
+            </div>
+            <div class="fw-bold fs-5 mb-1 text-primary" id="partSumQuotHitRate">0.0%</div>
+            <div class="progress" style="height: 4px;">
+              <div class="progress-bar bg-primary" id="partSumQuotBar" style="width: 0%;"></div>
+            </div>
+          </div>
+        </div>
+        <div class="col-12 col-sm-6 col-lg-3">
+          <div class="p-2 px-3 bg-white rounded-3 border shadow-sm h-100 d-flex justify-content-between align-items-center">
+            <div>
+              <div class="text-muted fw-semibold" style="font-size: 0.72rem;">Total PTS &amp; PDS</div>
+              <div class="fw-bold fs-5 mb-0 text-success" id="partSumPtsPds">Rp 0</div>
+              <div class="text-muted" style="font-size: 0.68rem;">Revenue PTS &amp; PDS</div>
+            </div>
+            <div class="rounded-3 d-flex align-items-center justify-content-center flex-shrink-0"
+              style="width: 36px; height: 36px; background-color: #dcfce7; color: #16a34a; font-size: 1.05rem;">
+              <i class="bi bi-cash-stack"></i>
+            </div>
+          </div>
+        </div>
+        <div class="col-12 col-sm-6 col-lg-3">
+          <div class="p-2 px-3 bg-white rounded-3 border shadow-sm h-100 d-flex justify-content-between align-items-center">
+            <div>
+              <div class="text-muted fw-semibold" style="font-size: 0.72rem;">Lubricant Sales</div>
+              <div class="fw-bold fs-5 mb-0 text-dark" id="partSumLubeSales">Rp 0</div>
+              <div class="text-muted" style="font-size: 0.68rem;">Total Penjualan Oli</div>
+            </div>
+            <div class="rounded-3 d-flex align-items-center justify-content-center flex-shrink-0"
+              style="width: 36px; height: 36px; background-color: #fff7ed; color: #ea580c; font-size: 1.05rem;">
+              <i class="bi bi-droplet-half"></i>
+            </div>
+          </div>
+        </div>
+        <div class="col-12 col-sm-6 col-lg-3">
+          <div class="p-2 px-3 bg-white rounded-3 border shadow-sm h-100 d-flex justify-content-between align-items-center">
+            <div>
+              <div class="text-muted fw-semibold" style="font-size: 0.72rem;">AR &gt; 30 Hari</div>
+              <div class="fw-bold fs-5 mb-0 text-danger" id="partSumAr90">Rp 0</div>
+              <div class="text-muted" style="font-size: 0.68rem;">Piutang Lewat 30 Hari</div>
+            </div>
+            <div class="rounded-3 d-flex align-items-center justify-content-center flex-shrink-0"
+              style="width: 36px; height: 36px; background-color: #fee2e2; color: #b91c1c; font-size: 1.05rem;">
+              <i class="bi bi-exclamation-triangle"></i>
+            </div>
+          </div>
+        </div>
+      </div>
     </div>
 
     <div class="saas-card overflow-hidden">
       <div class="table-responsive">
-        <table class="table table-saas align-middle mb-0">
-          <thead class="bg-light">
-            <tr>
-              <th>Periode (Bulan)</th>
-              <th>Status Kepatuhan</th>
-              <th>Total Quotation</th>
-              <th>Total Amount PO</th>
-              <th>Total Lubricant</th>
-              <th>Total PTS &amp; PDS</th>
-              <th class="text-center">Aksi</th>
+        <table class="table table-bordered table-saas align-middle mb-0 text-center">
+          <thead>
+            <tr class="bg-light">
+              <th rowspan="2" class="text-start border-end align-middle" style="min-width: 150px;">Cabang &amp; Periode</th>
+              <th colspan="2" class="border-end bg-primary bg-opacity-10 text-primary">1. PSS Activity</th>
+              <th colspan="2" class="border-end bg-success bg-opacity-10 text-success">2. Sales Performance</th>
+              <th class="border-end bg-danger bg-opacity-10 text-danger">3. AR &gt; 30</th>
+              <th class="border-end bg-warning bg-opacity-10 text-warning">4. Order</th>
+              <th class="border-end bg-info bg-opacity-10 text-info">5. Lubricant</th>
+              <th rowspan="2" class="border-end align-middle">PTS &amp; PDS</th>
+              <th rowspan="2" class="align-middle">Aksi</th>
+            </tr>
+            <tr class="bg-light" style="font-size: 0.72rem;">
+              <th>Call</th>
+              <th class="border-end">Visit</th>
+              <th>Part Hit</th>
+              <th class="border-end">Labor Hit</th>
+              <th class="border-end">Ratio</th>
+              <th class="border-end">Emg Ratio</th>
+              <th class="border-end">Sales</th>
             </tr>
           </thead>
           <tbody id="tablePartBulanBody">
             <tr>
-              <td colspan="7" class="text-center py-4 text-muted">Memuat data...</td>
+              <td colspan="10" class="text-center py-4 text-muted">Memuat data KPI part...</td>
             </tr>
           </tbody>
         </table>
@@ -54,6 +140,71 @@
       <button class="btn btn-primary fw-bold shadow-sm px-3 py-2 btn-mobile-full" onclick="openPartFormWithPeriode()">
         <i class="bi bi-plus-lg me-1"></i> Input Cabang di Bulan Ini
       </button>
+    </div>
+
+    <!-- Summary Card 4 Metrik Part (Periode Terbaru) -->
+    <div class="saas-card p-3 mb-4 border-start border-4 border-primary"
+      style="background: linear-gradient(180deg, #f0f6ff 0%, #f8fafc 100%);">
+      <div class="d-flex align-items-center justify-content-between gap-2 mb-2 flex-wrap">
+        <div class="d-flex align-items-center gap-2">
+          <span class="badge bg-primary text-white fw-bold px-2 py-1"><i class="bi bi-bar-chart-line-fill me-1"></i> SUMMARY PART</span>
+          <span class="small fw-bold text-dark">Ringkasan Kinerja Cabang</span>
+        </div>
+        <span class="badge bg-white text-muted border shadow-xs" id="partSummaryScopeBadge">-</span>
+      </div>
+      <div class="row g-2">
+        <div class="col-12 col-sm-6 col-lg-3">
+          <div class="p-2 px-3 bg-white rounded-3 border shadow-sm h-100">
+            <div class="d-flex justify-content-between align-items-center">
+              <div class="text-muted fw-semibold" style="font-size: 0.72rem;">Quotation Hit Rate</div>
+              <span class="badge bg-primary bg-opacity-10 text-primary" style="font-size: 0.68rem;">PO / Quot</span>
+            </div>
+            <div class="fw-bold fs-5 mb-1 text-primary" id="partSumQuotHitRate">0.0%</div>
+            <div class="progress" style="height: 4px;">
+              <div class="progress-bar bg-primary" id="partSumQuotBar" style="width: 0%;"></div>
+            </div>
+          </div>
+        </div>
+        <div class="col-12 col-sm-6 col-lg-3">
+          <div class="p-2 px-3 bg-white rounded-3 border shadow-sm h-100 d-flex justify-content-between align-items-center">
+            <div>
+              <div class="text-muted fw-semibold" style="font-size: 0.72rem;">Total PTS &amp; PDS</div>
+              <div class="fw-bold fs-5 mb-0 text-success" id="partSumPtsPds">Rp 0</div>
+              <div class="text-muted" style="font-size: 0.68rem;">Revenue PTS &amp; PDS</div>
+            </div>
+            <div class="rounded-3 d-flex align-items-center justify-content-center flex-shrink-0"
+              style="width: 36px; height: 36px; background-color: #dcfce7; color: #16a34a; font-size: 1.05rem;">
+              <i class="bi bi-cash-stack"></i>
+            </div>
+          </div>
+        </div>
+        <div class="col-12 col-sm-6 col-lg-3">
+          <div class="p-2 px-3 bg-white rounded-3 border shadow-sm h-100 d-flex justify-content-between align-items-center">
+            <div>
+              <div class="text-muted fw-semibold" style="font-size: 0.72rem;">Lubricant Sales</div>
+              <div class="fw-bold fs-5 mb-0 text-dark" id="partSumLubeSales">Rp 0</div>
+              <div class="text-muted" style="font-size: 0.68rem;">Total Penjualan Oli</div>
+            </div>
+            <div class="rounded-3 d-flex align-items-center justify-content-center flex-shrink-0"
+              style="width: 36px; height: 36px; background-color: #fff7ed; color: #ea580c; font-size: 1.05rem;">
+              <i class="bi bi-droplet-half"></i>
+            </div>
+          </div>
+        </div>
+        <div class="col-12 col-sm-6 col-lg-3">
+          <div class="p-2 px-3 bg-white rounded-3 border shadow-sm h-100 d-flex justify-content-between align-items-center">
+            <div>
+              <div class="text-muted fw-semibold" style="font-size: 0.72rem;">AR &gt; 30 Hari</div>
+              <div class="fw-bold fs-5 mb-0 text-danger" id="partSumAr90">Rp 0</div>
+              <div class="text-muted" style="font-size: 0.68rem;">Piutang Lewat 30 Hari</div>
+            </div>
+            <div class="rounded-3 d-flex align-items-center justify-content-center flex-shrink-0"
+              style="width: 36px; height: 36px; background-color: #fee2e2; color: #b91c1c; font-size: 1.05rem;">
+              <i class="bi bi-exclamation-triangle"></i>
+            </div>
+          </div>
+        </div>
+      </div>
     </div>
 
     <div class="saas-card overflow-hidden">
@@ -275,49 +426,103 @@
     });
   }
 
+  function getPartCurrentMonthPeriode() {
+    var now = new Date();
+    return now.getFullYear() + '-' + String(now.getMonth() + 1).padStart(2, '0');
+  }
+
+  function clearPartPeriodeFilter() {
+    var el = document.getElementById('filterPartPeriode');
+    if (el) el.value = '';
+    renderPartBulanList();
+  }
+
   function renderPartBulanList() {
     var tbody = document.getElementById('tablePartBulanBody');
     if (!tbody) return;
     tbody.innerHTML = '';
 
-    var periodes = [...new Set(globalPartData.records.map(r => r.periode))].filter(Boolean).sort().reverse();
-    var totalCabangCount = globalPartData.allCabang.length;
+    var filterEl = document.getElementById('filterPartPeriode');
+    if (filterEl && !filterEl.dataset.initialized) {
+      filterEl.dataset.initialized = '1';
+      if (!filterEl.value) filterEl.value = getPartCurrentMonthPeriode();
+    }
+    var filterPer = filterEl ? String(filterEl.value || '').trim() : '';
 
-    if (periodes.length === 0) {
-      tbody.innerHTML = '<tr><td colspan="7" class="text-center py-4 text-muted">Belum ada data KPI part tersimpan.</td></tr>';
+    var recs = (globalPartData && globalPartData.records) ? globalPartData.records.slice() : [];
+    if (filterPer) {
+      recs = recs.filter(function (r) { return String(r.periode || '').trim() === filterPer; });
+    }
+    recs.sort(function (a, b) {
+      if (a.periode !== b.periode) return String(b.periode).localeCompare(String(a.periode));
+      return String(a.cabang).localeCompare(String(b.cabang));
+    });
+
+    updatePartSummaryCards(recs, filterPer);
+
+    if (recs.length === 0) {
+      var msg = filterPer
+        ? 'Belum ada data KPI part untuk periode <strong>' + formatBulanTahun(filterPer) + '</strong>.'
+        : 'Belum ada data KPI part tersimpan.';
+      tbody.innerHTML = '<tr><td colspan="10" class="text-center py-4 text-muted">' + msg + '</td></tr>';
       return;
     }
 
-    periodes.forEach(function (p) {
-      var recs = globalPartData.records.filter(r => r.periode === p);
-      var quotTotal = recs.reduce((a, b) => a + (Number(b.amountQuotation) || 0), 0);
-      var poTotal = recs.reduce((a, b) => a + (Number(b.amountPo) || 0), 0);
-      var lubeTotal = recs.reduce((a, b) => a + (Number(b.totalAmountLubricantSales) || 0), 0);
-      var ptsPdsTotal = recs.reduce((a, b) => a + (Number(b.revenuePtsPds) || 0), 0);
-
-      var isComplete = recs.length === totalCabangCount && totalCabangCount > 0;
-      var badgeClass = isComplete ? 'badge-soft-success' : 'badge-soft-secondary';
+    recs.forEach(function (r) {
+      var aer = calculateAER(r.actualCustomerCall, r.actualCustomerVisit);
+      var hitRates = calculateHitRates(r.cabang, r.periode);
+      var arHtml = calculateArRatio(r.totalAmountAr90, r.totalAmountArYtd);
+      var orderHtml = calculateOrderRatio(r.totalItemEmergencyOrder, r.totalItemStockOrder);
 
       var tr = document.createElement('tr');
       tr.innerHTML = `
-        <td class="fw-bold text-dark">${formatBulanTahun(p)}</td>
-        <td>
-          <span class="${badgeClass} fw-bold">
-            ${recs.length} / ${totalCabangCount} Cabang
-          </span>
+        <td class="text-start border-end">
+          <div class="fw-bold text-dark" style="font-size: 0.9rem;">${r.cabang}</div>
+          <div class="small text-muted fw-semibold"><i class="bi bi-calendar2-event me-1"></i>${formatBulanTahun(r.periode)}</div>
         </td>
-        <td class="fw-semibold">Rp ${formatRibuan(quotTotal)}</td>
-        <td class="fw-bold text-primary">Rp ${formatRibuan(poTotal)}</td>
-        <td>Rp ${formatRibuan(lubeTotal)}</td>
-        <td class="fw-semibold text-success">Rp ${formatRibuan(ptsPdsTotal)}</td>
-        <td class="text-center">
-          <button class="btn btn-outline-primary btn-sm fw-semibold" onclick="showPartDetailBulan('${p}')">
-            <i class="bi bi-eye me-1"></i> Lihat Details
+        <td>${aer.callBadgeHtml}</td>
+        <td class="border-end">${aer.visitBadgeHtml}</td>
+        <td>${hitRates.partBadgeHtml}</td>
+        <td class="border-end">${hitRates.laborBadgeHtml}</td>
+        <td class="border-end">${arHtml}</td>
+        <td class="border-end">${orderHtml}</td>
+        <td class="border-end small fw-semibold">Rp ${formatRibuan(r.totalAmountLubricantSales)}</td>
+        <td class="border-end small fw-semibold text-success">Rp ${formatRibuan(r.revenuePtsPds)}</td>
+        <td>
+          <button class="btn btn-icon-action" onclick="editSpecificPart('${r.cabang}', '${r.periode}')" title="Edit Data">
+            <i class="bi bi-pencil-square"></i>
           </button>
         </td>
       `;
       tbody.appendChild(tr);
     });
+  }
+
+  function updatePartSummaryCards(recs, filterPer) {
+    var scopeEl = document.getElementById('partSummaryScopeBadge');
+    if (scopeEl) {
+      var perLabel = filterPer ? formatBulanTahun(filterPer) : 'Semua Periode';
+      scopeEl.innerText = recs.length + ' data • ' + perLabel;
+    }
+    var sumQuot = 0, sumPo = 0, sumPtsPds = 0, sumLube = 0, sumAr90 = 0;
+    recs.forEach(function (r) {
+      sumQuot += Number(r.amountQuotation) || 0;
+      sumPo += Number(r.amountPo) || 0;
+      sumPtsPds += Number(r.revenuePtsPds) || 0;
+      sumLube += Number(r.totalAmountLubricantSales) || 0;
+      sumAr90 += Number(r.totalAmountAr90) || 0;
+    });
+    var hitRate = sumQuot > 0 ? ((sumPo / sumQuot) * 100) : 0;
+    var hrEl = document.getElementById('partSumQuotHitRate');
+    var barEl = document.getElementById('partSumQuotBar');
+    var ptsEl = document.getElementById('partSumPtsPds');
+    var lubeEl = document.getElementById('partSumLubeSales');
+    var arEl = document.getElementById('partSumAr90');
+    if (hrEl) hrEl.innerText = hitRate.toFixed(1) + '%';
+    if (barEl) barEl.style.width = Math.min(100, Math.max(0, hitRate)).toFixed(1) + '%';
+    if (ptsEl) ptsEl.innerText = 'Rp ' + formatRibuan(sumPtsPds);
+    if (lubeEl) lubeEl.innerText = 'Rp ' + formatRibuan(sumLube);
+    if (arEl) arEl.innerText = 'Rp ' + formatRibuan(sumAr90);
   }
 
   function calculateAER(actualCall, actualVisit) {
@@ -441,6 +646,33 @@
       `;
       tbody.appendChild(tr);
     });
+  }
+
+  function updatePartSummaryCards(periodeStr) {
+    var scopeEl = document.getElementById('partSummaryScopeBadge');
+    var recs = periodeStr ? globalPartData.records.filter(r => r.periode === periodeStr) : [];
+    if (scopeEl) {
+      scopeEl.innerText = periodeStr ? (formatBulanTahun(periodeStr) + ' • ' + recs.length + ' cabang') : 'Belum ada data';
+    }
+    var sumQuot = 0, sumPo = 0, sumPtsPds = 0, sumLube = 0, sumAr90 = 0;
+    recs.forEach(function (r) {
+      sumQuot += Number(r.amountQuotation) || 0;
+      sumPo += Number(r.amountPo) || 0;
+      sumPtsPds += Number(r.revenuePtsPds) || 0;
+      sumLube += Number(r.totalAmountLubricantSales) || 0;
+      sumAr90 += Number(r.totalAmountAr90) || 0;
+    });
+    var hitRate = sumQuot > 0 ? ((sumPo / sumQuot) * 100) : 0;
+    var hrEl = document.getElementById('partSumQuotHitRate');
+    var barEl = document.getElementById('partSumQuotBar');
+    var ptsEl = document.getElementById('partSumPtsPds');
+    var lubeEl = document.getElementById('partSumLubeSales');
+    var arEl = document.getElementById('partSumAr90');
+    if (hrEl) hrEl.innerText = hitRate.toFixed(1) + '%';
+    if (barEl) barEl.style.width = Math.min(100, Math.max(0, hitRate)).toFixed(1) + '%';
+    if (ptsEl) ptsEl.innerText = 'Rp ' + formatRibuan(sumPtsPds);
+    if (lubeEl) lubeEl.innerText = 'Rp ' + formatRibuan(sumLube);
+    if (arEl) arEl.innerText = 'Rp ' + formatRibuan(sumAr90);
   }
 
   function backToPartBulanList() {

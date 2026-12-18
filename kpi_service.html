@@ -59,6 +59,58 @@
             </div>
         </div>
 
+        <!-- Summary Card Pencapaian Semua Cabang (Compact 6 Metrik) -->
+        <div class="saas-card p-3 mb-3" id="serviceSummaryCard">
+            <div class="d-flex justify-content-between align-items-center mb-2 flex-wrap gap-1">
+                <span class="small fw-bold text-dark"><i class="bi bi-bar-chart-line-fill text-primary me-1"></i> Summary Pencapaian Cabang</span>
+                <span class="badge bg-light text-muted border" id="serviceSummaryScope">0 data</span>
+            </div>
+            <div class="row g-2" id="serviceSummaryGrid">
+                <div class="col-6 col-sm-4 col-lg-2">
+                    <div class="p-2 bg-light rounded-3 border h-100">
+                        <div class="text-muted fw-semibold" style="font-size: 0.72rem;">Svc Return</div>
+                        <div class="fw-bold fs-5 mb-0" id="srvSumRet">0.0%</div>
+                        <div class="text-muted" style="font-size: 0.68rem;">Target ≥ 70%</div>
+                    </div>
+                </div>
+                <div class="col-6 col-sm-4 col-lg-2">
+                    <div class="p-2 bg-light rounded-3 border h-100">
+                        <div class="text-muted fw-semibold" style="font-size: 0.72rem;">PPM Hit Rate</div>
+                        <div class="fw-bold fs-5 mb-0" id="srvSumPpmHit">0.0%</div>
+                        <div class="text-muted" style="font-size: 0.68rem;">Target ≥ 70%</div>
+                    </div>
+                </div>
+                <div class="col-6 col-sm-4 col-lg-2">
+                    <div class="p-2 bg-light rounded-3 border h-100">
+                        <div class="text-muted fw-semibold" style="font-size: 0.72rem;">Labor Productivity</div>
+                        <div class="fw-bold fs-5 mb-0" id="srvSumProd">0.0%</div>
+                        <div class="text-muted" style="font-size: 0.68rem;">Min. 70%</div>
+                    </div>
+                </div>
+                <div class="col-6 col-sm-4 col-lg-2">
+                    <div class="p-2 bg-light rounded-3 border h-100">
+                        <div class="text-muted fw-semibold" style="font-size: 0.72rem;">Labor Utilization</div>
+                        <div class="fw-bold fs-5 mb-0" id="srvSumUtil">0.0%</div>
+                        <div class="text-muted" style="font-size: 0.68rem;">Min. 80%</div>
+                    </div>
+                </div>
+                <div class="col-6 col-sm-4 col-lg-2">
+                    <div class="p-2 bg-light rounded-3 border h-100">
+                        <div class="text-muted fw-semibold" style="font-size: 0.72rem;">Labor Effectivity</div>
+                        <div class="fw-bold fs-5 mb-0" id="srvSumEff">0.0%</div>
+                        <div class="text-muted" style="font-size: 0.68rem;">Min. 100%</div>
+                    </div>
+                </div>
+                <div class="col-6 col-sm-4 col-lg-2">
+                    <div class="p-2 bg-light rounded-3 border h-100">
+                        <div class="text-muted fw-semibold" style="font-size: 0.72rem;">PPM Execution</div>
+                        <div class="fw-bold fs-5 mb-0" id="srvSumPpmExec">0.0%</div>
+                        <div class="text-muted" style="font-size: 0.68rem;" id="srvSumPpmExecSub">Target ≥ 80%</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
         <!-- Tabel KPI Service Padat (Zero Horizontal Scroll di Desktop) -->
         <div class="saas-card overflow-hidden">
             <div class="table-responsive-serv">
@@ -407,12 +459,15 @@
         });
 
         if (recs.length === 0) {
+            updateServiceSummaryCard([], filterPer);
             var msg = filterPer
                 ? 'Belum ada data KPI service untuk periode <strong>' + formatBulanTahun(filterPer) + '</strong>.'
                 : 'Belum ada data KPI service tersimpan.';
             tbody.innerHTML = '<tr><td colspan="7" class="text-center py-4 text-muted">' + msg + '</td></tr>';
             return;
         }
+
+        updateServiceSummaryCard(recs, filterPer);
 
         recs.forEach(function (r) {
             var unitActive = Number(r.unitActive) || 0;
@@ -508,6 +563,56 @@
             `;
             tbody.appendChild(tr);
         });
+    }
+
+    function updateServiceSummaryCard(recs, filterPer) {
+        var scopeEl = document.getElementById('serviceSummaryScope');
+        if (scopeEl) {
+            var perLabel = filterPer ? formatBulanTahun(filterPer) : 'Semua Periode';
+            scopeEl.innerText = recs.length + ' data • ' + perLabel;
+        }
+
+        var sumServicePot = 0, sumClosedInv = 0, sumPpmQuot = 0, sumPpmPo = 0;
+        var sumMechAvail = 0, sumJtcClosed = 0, sumWip = 0, sumPpmExec = 0;
+
+        recs.forEach(function (r) {
+            var unitActive = Number(r.unitActive) || 0;
+            var servicePotential = (Number(r.totalServicePotential) > 0) ? Number(r.totalServicePotential) : (unitActive * 4);
+            var mechanics = Number(r.totalOfMechanics) || 0;
+            var mechAvail = (Number(r.totalMechanicAvailability) > 0) ? Number(r.totalMechanicAvailability) : (mechanics * 173);
+
+            sumServicePot += servicePotential;
+            sumClosedInv += Number(r.totalClosedInvoiced) || 0;
+            sumPpmQuot += Number(r.ppmQuotation) || 0;
+            sumPpmPo += Number(r.ppmPo) || 0;
+            sumMechAvail += mechAvail;
+            sumJtcClosed += Number(r.totalJtcClosedInvoiced) || 0;
+            sumWip += Number(r.totalWip) || 0;
+            sumPpmExec += Number(r.ppmInvoiced) || 0;
+        });
+
+        var retPct = sumServicePot > 0 ? (sumClosedInv / sumServicePot) * 100 : 0;
+        var ppmHitPct = sumPpmQuot > 0 ? (sumPpmPo / sumPpmQuot) * 100 : 0;
+        var prodPct = sumMechAvail > 0 ? (sumClosedInv / sumMechAvail) * 100 : 0;
+        var utilPct = sumMechAvail > 0 ? (sumJtcClosed / sumMechAvail) * 100 : 0;
+        var effDenom = sumJtcClosed - sumWip;
+        var effPct = effDenom > 0 ? (sumClosedInv / effDenom) * 100 : 0;
+        var ppmExecPct = recs.length > 0 ? (sumPpmExec / (recs.length * 10)) * 100 : 0;
+
+        function setMetricVal(id, pct, high, mid) {
+            var el = document.getElementById(id);
+            if (!el) return;
+            el.innerText = pct.toFixed(1) + '%';
+            var cls = recs.length === 0 ? 'text-muted' : (pct >= high ? 'text-success' : (pct >= mid ? 'text-warning' : 'text-danger'));
+            el.className = 'fw-bold fs-5 mb-0 ' + cls;
+        }
+
+        setMetricVal('srvSumRet', retPct, 70, 50);
+        setMetricVal('srvSumPpmHit', ppmHitPct, 70, 50);
+        setMetricVal('srvSumProd', prodPct, 70, 60);
+        setMetricVal('srvSumUtil', utilPct, 80, 60);
+        setMetricVal('srvSumEff', effPct, 100, 80);
+        setMetricVal('srvSumPpmExec', ppmExecPct, 80, 60);
     }
 
     function openServiceForm() {

@@ -1,0 +1,407 @@
+<!-- =========================================================================
+     MODUL TECHNICAL DOCUMENT (Google Drive Explorer: Brand -> Series -> Catalog/Form/Manual)
+     ========================================================================= -->
+<div id="viewTechDoc" class="d-none">
+  <!-- Header -->
+  <div
+    class="d-flex flex-column flex-md-row justify-content-between align-items-start align-items-md-center gap-3 mb-4">
+    <div>
+      <span class="badge bg-success bg-opacity-10 text-success fw-bold px-2 py-1 mb-1">
+        <i class="bi bi-folder2-open me-1"></i> TECHNICAL DOCUMENT
+      </span>
+      <h4 class="fw-bold mb-0 text-dark">Library Dokumen Teknis</h4>
+      <!-- <p class="text-muted small mb-0">Catalog, Form, dan Manual per Brand & Seri Unit (tersinkron dari Google Drive)</p> -->
+    </div>
+
+    <div class="d-flex align-items-center gap-2 flex-wrap">
+      <span class="small text-muted" id="tdSyncInfo"></span>
+      <button type="button" class="btn btn-light border btn-sm fw-semibold" id="btnRefreshTechDoc"
+        onclick="loadTechDocModule(true)">
+        <i class="bi bi-arrow-clockwise me-1"></i> Sync Drive
+      </button>
+    </div>
+  </div>
+
+  <!-- Global Search & Breadcrumb -->
+  <div class="saas-card p-3 mb-4">
+    <div class="row g-2 align-items-center">
+      <div class="col-12 col-md-6">
+        <div class="input-group input-group-sm">
+          <span class="input-group-text bg-light"><i class="bi bi-search"></i></span>
+          <input type="text" class="form-control" id="tdSearchInput"
+            placeholder="Cari nama file, model unit (misal: 5075E, 3E), brand, atau kategori..."
+            oninput="renderTechDocView()">
+          <button type="button" class="btn btn-light border d-none" id="btnClearTdSearch"
+            onclick="document.getElementById('tdSearchInput').value=''; renderTechDocView();">
+            <i class="bi bi-x-lg"></i>
+          </button>
+        </div>
+      </div>
+      <div class="col-12 col-md-6">
+        <nav aria-label="breadcrumb" class="d-flex align-items-center justify-content-md-end flex-wrap gap-1"
+          id="tdBreadcrumb"></nav>
+      </div>
+    </div>
+  </div>
+
+  <!-- Loading State -->
+  <div id="tdLoadingBox" class="saas-card p-5 text-center d-none">
+    <div class="spinner-border text-success mb-2" role="status"></div>
+    <div class="small fw-semibold text-muted">Memuat daftar dokumen dari Google Drive...</div>
+  </div>
+
+  <!-- Main Explorer Container -->
+  <div id="tdContentArea"></div>
+</div>
+
+<!-- ================= MODAL PREVIEW / BACA DOKUMEN ================= -->
+<div class="modal fade" id="modalTechDocPreview" tabindex="-1" aria-hidden="true">
+  <div class="modal-dialog modal-xl modal-dialog-centered" style="height: 88vh;">
+    <div class="modal-content border-0 saas-card shadow-lg h-100 d-flex flex-column overflow-hidden">
+      <div class="modal-header py-2 px-3 bg-light border-bottom">
+        <div class="min-w-0 me-2">
+          <h6 class="fw-bold mb-0 text-truncate" id="tdPreviewTitle">Preview Dokumen</h6>
+          <div class="text-muted text-truncate" style="font-size: 0.74rem;" id="tdPreviewPath"></div>
+        </div>
+        <div class="d-flex align-items-center gap-2 flex-shrink-0">
+          <a href="#" target="_blank" rel="noopener" class="btn btn-primary btn-sm fw-semibold"
+            id="tdPreviewDownloadBtn">
+            <i class="bi bi-download me-1"></i> Download
+          </a>
+          <a href="#" target="_blank" rel="noopener" class="btn btn-light border btn-sm" id="tdPreviewNewTabBtn"
+            title="Buka di Tab Baru">
+            <i class="bi bi-box-arrow-up-right"></i>
+          </a>
+          <button type="button" class="btn-close" data-bs-dismiss="modal" onclick="clearTechDocPreviewFrame()"></button>
+        </div>
+      </div>
+      <div class="modal-body p-0 flex-grow-1 bg-dark bg-opacity-10">
+        <iframe id="tdPreviewIframe" src="" style="width: 100%; height: 100%; border: 0;" allow="autoplay"></iframe>
+      </div>
+    </div>
+  </div>
+</div>
+
+<style>
+  .td-folder-card {
+    cursor: pointer;
+    transition: transform 0.14s ease, box-shadow 0.14s ease, border-color 0.14s ease;
+  }
+
+  .td-folder-card:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 8px 18px rgba(15, 23, 42, 0.08) !important;
+    border-color: #2d5e30 !important;
+  }
+
+  .td-cat-btn {
+    background: #f8fafc;
+    color: #475569;
+    border: 1px solid #e2e8f0;
+  }
+
+  .td-cat-btn.active {
+    background: #2d5e30;
+    color: #ffffff;
+    border-color: #2d5e30;
+  }
+</style>
+
+<script>
+  var globalTechDocData = { brands: [], files: [], syncedAt: '' };
+  var tdState = {
+    loaded: false,
+    brand: '',
+    series: '',
+    category: 'ALL'
+  };
+
+  function escTdHtml(str) {
+    return String(str === undefined || str === null ? '' : str)
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;')
+      .replace(/'/g, '&#39;');
+  }
+
+  function formatTdSize(bytes) {
+    var b = Number(bytes) || 0;
+    if (b <= 0) return '-';
+    if (b < 1024) return b + ' B';
+    if (b < 1024 * 1024) return (b / 1024).toFixed(0) + ' KB';
+    return (b / (1024 * 1024)).toFixed(1) + ' MB';
+  }
+
+  function formatTdDate(iso) {
+    if (!iso) return '-';
+    var p = String(iso).split('-');
+    return p.length === 3 ? (p[2] + '-' + p[1] + '-' + p[0]) : iso;
+  }
+
+  function getTdFileMeta(type) {
+    if (type === 'pdf') return { icon: 'bi-file-earmark-pdf-fill', color: '#dc2626', bg: '#fee2e2', label: 'PDF' };
+    if (type === 'excel') return { icon: 'bi-file-earmark-excel-fill', color: '#16a34a', bg: '#dcfce7', label: 'EXCEL' };
+    if (type === 'word') return { icon: 'bi-file-earmark-word-fill', color: '#2563eb', bg: '#dbeafe', label: 'WORD' };
+    if (type === 'image') return { icon: 'bi-file-earmark-image-fill', color: '#d97706', bg: '#fef3c7', label: 'IMAGE' };
+    return { icon: 'bi-file-earmark-text-fill', color: '#475569', bg: '#f1f5f9', label: 'FILE' };
+  }
+
+  function loadTechDocModule(forceRefresh) {
+    if (tdState.loaded && !forceRefresh) {
+      renderTechDocView();
+      return;
+    }
+
+    var btn = document.getElementById('btnRefreshTechDoc');
+    var loading = document.getElementById('tdLoadingBox');
+    var content = document.getElementById('tdContentArea');
+    if (btn) {
+      btn.disabled = true;
+      btn.innerHTML = '<span class="spinner-border spinner-border-sm me-1"></span> Sync...';
+    }
+    if (loading) loading.classList.remove('d-none');
+    if (content) content.innerHTML = '';
+
+    google.script.run
+      .withSuccessHandler(function (res) {
+        if (btn) {
+          btn.disabled = false;
+          btn.innerHTML = '<i class="bi bi-arrow-clockwise me-1"></i> Sync Drive';
+        }
+        if (loading) loading.classList.add('d-none');
+        globalTechDocData = res || { brands: [], files: [], syncedAt: '' };
+        tdState.loaded = true;
+        var infoEl = document.getElementById('tdSyncInfo');
+        if (infoEl && globalTechDocData.syncedAt) {
+          infoEl.innerText = 'Sync: ' + globalTechDocData.syncedAt;
+        }
+        renderTechDocView();
+      })
+      .withFailureHandler(function (err) {
+        if (btn) {
+          btn.disabled = false;
+          btn.innerHTML = '<i class="bi bi-arrow-clockwise me-1"></i> Sync Drive';
+        }
+        if (loading) loading.classList.add('d-none');
+        if (content) {
+          content.innerHTML = '<div class="saas-card p-4 text-center text-danger small">' +
+            '<i class="bi bi-exclamation-triangle-fill fs-4 d-block mb-2"></i>' +
+            'Gagal memuat Technical Document: ' + escTdHtml(err && err.message ? err.message : err) + '</div>';
+        }
+      })
+      .getTechDocIndex(!!forceRefresh);
+  }
+
+  function navTechDoc(brand, series, category) {
+    tdState.brand = brand || '';
+    tdState.series = series || '';
+    tdState.category = category || 'ALL';
+    var qEl = document.getElementById('tdSearchInput');
+    if (qEl) qEl.value = '';
+    renderTechDocView();
+  }
+
+  function setTechDocCategory(cat) {
+    tdState.category = cat || 'ALL';
+    renderTechDocView();
+  }
+
+  function openTechDocPreview(fileId) {
+    var f = (globalTechDocData.files || []).find(function (x) { return x.id === fileId; });
+    if (!f) return;
+    document.getElementById('tdPreviewTitle').innerText = f.name;
+    document.getElementById('tdPreviewPath').innerText = f.brand + ' › ' + f.series + ' › ' + f.category;
+    document.getElementById('tdPreviewDownloadBtn').href = 'https://drive.google.com/uc?export=download&id=' + encodeURIComponent(f.id);
+    document.getElementById('tdPreviewNewTabBtn').href = 'https://drive.google.com/file/d/' + encodeURIComponent(f.id) + '/view';
+    document.getElementById('tdPreviewIframe').src = 'https://drive.google.com/file/d/' + encodeURIComponent(f.id) + '/preview';
+    bootstrap.Modal.getOrCreateInstance(document.getElementById('modalTechDocPreview')).show();
+  }
+
+  function clearTechDocPreviewFrame() {
+    var ifr = document.getElementById('tdPreviewIframe');
+    if (ifr) ifr.src = '';
+  }
+
+  function renderTechDocFileCards(fileList, showPath) {
+    if (!fileList || fileList.length === 0) {
+      return '<div class="saas-card p-4 text-center text-muted small">Belum ada file dokumen di folder ini.</div>';
+    }
+
+    var sorted = fileList.slice().sort(function (a, b) {
+      return String(a.name || '').localeCompare(String(b.name || ''), 'id', { numeric: true, sensitivity: 'base' });
+    });
+
+    var desktopRows = sorted.map(function (f) {
+      var m = getTdFileMeta(f.type);
+      var dlUrl = 'https://drive.google.com/uc?export=download&id=' + encodeURIComponent(f.id);
+      var pathLabel = showPath ? (f.brand + ' › ' + f.series + ' › ' + f.category) : f.category;
+      return '<tr>' +
+        '<td>' +
+        '<div class="d-flex align-items-center gap-2">' +
+        '<span class="rounded-3 d-inline-flex align-items-center justify-content-center flex-shrink-0" style="width: 34px; height: 34px; background:' + m.bg + '; color:' + m.color + '; font-size: 1rem;">' +
+        '<i class="bi ' + m.icon + '"></i></span>' +
+        '<div class="fw-semibold text-dark">' + escTdHtml(f.name) + '</div>' +
+        '</div>' +
+        '</td>' +
+        '<td><span class="badge bg-light text-dark border">' + escTdHtml(pathLabel) + '</span></td>' +
+        '<td><span class="badge border" style="background:' + m.bg + '; color:' + m.color + ';">' + m.label + '</span> <span class="small text-muted ms-1">' + formatTdSize(f.size) + '</span></td>' +
+        '<td class="small text-muted text-nowrap">' + formatTdDate(f.updated) + '</td>' +
+        '<td class="text-end text-nowrap">' +
+        '<button type="button" class="btn btn-outline-primary btn-sm fw-semibold me-1" onclick="openTechDocPreview(\'' + escTdHtml(f.id) + '\')">' +
+        '<i class="bi bi-eye me-1"></i> Baca</button>' +
+        '<a href="' + dlUrl + '" target="_blank" rel="noopener" class="btn btn-primary btn-sm fw-semibold">' +
+        '<i class="bi bi-download me-1"></i> Download</a>' +
+        '</td>' +
+        '</tr>';
+    }).join('');
+
+    var desktopTable = '<div class="saas-card overflow-hidden d-none d-md-block">' +
+      '<div class="table-responsive">' +
+      '<table class="table table-saas align-middle mb-0">' +
+      '<thead><tr>' +
+      '<th class="text-center">Nama Dokumen</th>' +
+      '<th class="text-center">' + (showPath ? 'Lokasi Folder' : 'Kategori') + '</th>' +
+      '<th class="text-center">Tipe & Ukuran</th>' +
+      '<th class="text-center">Update</th>' +
+      '<th class="text-center">Aksi</th>' +
+      '</tr></thead>' +
+      '<tbody>' + desktopRows + '</tbody>' +
+      '</table></div></div>';
+
+    var mobileCards = '<div class="d-md-none d-flex flex-column gap-2">' + sorted.map(function (f) {
+      var m = getTdFileMeta(f.type);
+      var dlUrl = 'https://drive.google.com/uc?export=download&id=' + encodeURIComponent(f.id);
+      var pathLabel = showPath ? (f.brand + ' › ' + f.series + ' › ' + f.category) : f.category;
+      return '<div class="saas-card p-3">' +
+        '<div class="d-flex align-items-start gap-2 mb-2">' +
+        '<span class="rounded-3 d-inline-flex align-items-center justify-content-center flex-shrink-0" style="width: 36px; height: 36px; background:' + m.bg + '; color:' + m.color + '; font-size: 1.1rem;">' +
+        '<i class="bi ' + m.icon + '"></i></span>' +
+        '<div class="min-w-0 flex-grow-1">' +
+        '<div class="fw-bold text-dark small text-break">' + escTdHtml(f.name) + '</div>' +
+        '<div class="d-flex flex-wrap align-items-center gap-1 mt-1" style="font-size: 0.72rem;">' +
+        '<span class="badge border" style="background:' + m.bg + '; color:' + m.color + ';">' + m.label + '</span>' +
+        '<span class="badge bg-light text-dark border">' + escTdHtml(pathLabel) + '</span>' +
+        '<span class="text-muted">' + formatTdSize(f.size) + ' • ' + formatTdDate(f.updated) + '</span>' +
+        '</div></div></div>' +
+        '<div class="d-flex gap-2 pt-2 border-top">' +
+        '<button type="button" class="btn btn-outline-primary btn-sm fw-semibold flex-fill" onclick="openTechDocPreview(\'' + escTdHtml(f.id) + '\')"><i class="bi bi-eye me-1"></i> Baca</button>' +
+        '<a href="' + dlUrl + '" target="_blank" rel="noopener" class="btn btn-primary btn-sm fw-semibold flex-fill"><i class="bi bi-download me-1"></i> Download</a>' +
+        '</div></div>';
+    }).join('') + '</div>';
+
+    return desktopTable + mobileCards;
+  }
+
+  function renderTechDocView() {
+    var content = document.getElementById('tdContentArea');
+    var bc = document.getElementById('tdBreadcrumb');
+    var qEl = document.getElementById('tdSearchInput');
+    var clearBtn = document.getElementById('btnClearTdSearch');
+    if (!content) return;
+
+    var q = (qEl ? qEl.value : '').trim().toLowerCase();
+    if (clearBtn) clearBtn.classList.toggle('d-none', !q);
+
+    var files = globalTechDocData.files || [];
+    var brands = globalTechDocData.brands || [];
+
+    // Breadcrumb
+    var bcHtml = '<button type="button" class="btn btn-sm ' + (!tdState.brand && !q ? 'btn-success fw-bold' : 'btn-light border') + '" onclick="navTechDoc(\'\',\'\',\'ALL\')">' +
+      '<i class="bi bi-house-door me-1"></i>Semua Brand</button>';
+    if (tdState.brand && !q) {
+      bcHtml += ' <i class="bi bi-chevron-right small text-muted"></i> ' +
+        '<button type="button" class="btn btn-sm ' + (!tdState.series ? 'btn-success fw-bold' : 'btn-light border') + '" onclick="navTechDoc(\'' + escTdHtml(tdState.brand).replace(/'/g, "\\'") + '\',\'\',\'ALL\')">' +
+        escTdHtml(tdState.brand) + '</button>';
+    }
+    if (tdState.series && !q) {
+      bcHtml += ' <i class="bi bi-chevron-right small text-muted"></i> ' +
+        '<span class="badge bg-dark px-3 py-2">' + escTdHtml(tdState.series) + '</span>';
+    }
+    if (bc) bc.innerHTML = bcHtml;
+
+    // Mode 0: Global Search
+    if (q) {
+      var matches = files.filter(function (f) {
+        return [f.name, f.brand, f.series, f.category].join(' ').toLowerCase().indexOf(q) !== -1;
+      });
+      content.innerHTML = '<div class="small text-muted fw-semibold mb-2">Ditemukan <strong>' + matches.length + '</strong> dokumen untuk "' + escTdHtml(qEl.value) + '"</div>' +
+        renderTechDocFileCards(matches, true);
+      return;
+    }
+
+    // Level 1: Brands Grid
+    if (!tdState.brand) {
+      if (brands.length === 0) {
+        content.innerHTML = '<div class="saas-card p-4 text-center text-muted small">Belum ada folder Brand di Google Drive Technical Document.</div>';
+        return;
+      }
+      content.innerHTML = '<div class="row g-3">' + brands.map(function (b) {
+        var bFiles = files.filter(function (f) { return f.brand === b.name; });
+        return '<div class="col-6 col-md-4 col-lg-3">' +
+          '<div class="saas-card p-3 h-100 td-folder-card border" onclick="navTechDoc(\'' + escTdHtml(b.name).replace(/'/g, "\\'") + '\',\'\',\'ALL\')">' +
+          '<div class="d-flex justify-content-between align-items-start mb-2">' +
+          '<span class="p-2 rounded-3 bg-success bg-opacity-10 text-success d-inline-flex fs-5"><i class="bi bi-folder-fill"></i></span>' +
+          '<span class="badge bg-light text-dark border">' + bFiles.length + ' file</span>' +
+          '</div>' +
+          '<div class="fw-bold text-dark mb-1">' + escTdHtml(b.name) + '</div>' +
+          '<div class="text-muted" style="font-size: 0.75rem;">' + b.series.length + ' Seri Model</div>' +
+          '</div></div>';
+      }).join('') + '</div>';
+      return;
+    }
+
+    // Level 2: Series Grid inside Brand
+    if (!tdState.series) {
+      var brandObj = brands.find(function (b) { return b.name === tdState.brand; });
+      var seriesNames = brandObj ? brandObj.series : [];
+      if (seriesNames.length === 0) {
+        content.innerHTML = '<div class="saas-card p-4 text-center text-muted small">Belum ada folder Seri di brand ' + escTdHtml(tdState.brand) + '.</div>';
+        return;
+      }
+      content.innerHTML = '<div class="row g-3">' + seriesNames.map(function (sName) {
+        var sFiles = files.filter(function (f) { return f.brand === tdState.brand && f.series === sName; });
+        var cCat = sFiles.filter(function (f) { return f.category.toLowerCase() === 'catalog'; }).length;
+        var cFrm = sFiles.filter(function (f) { return f.category.toLowerCase() === 'form'; }).length;
+        var cMan = sFiles.filter(function (f) { return f.category.toLowerCase() === 'manual'; }).length;
+        return '<div class="col-6 col-md-4 col-lg-3">' +
+          '<div class="saas-card p-3 h-100 td-folder-card border" onclick="navTechDoc(\'' + escTdHtml(tdState.brand).replace(/'/g, "\\'") + '\',\'' + escTdHtml(sName).replace(/'/g, "\\'") + '\',\'ALL\')">' +
+          '<div class="d-flex justify-content-between align-items-start mb-2">' +
+          '<span class="p-2 rounded-3 bg-primary bg-opacity-10 text-primary d-inline-flex fs-5"><i class="bi bi-layers-fill"></i></span>' +
+          '<span class="badge bg-light text-dark border">' + sFiles.length + ' file</span>' +
+          '</div>' +
+          '<div class="fw-bold text-dark mb-1">' + escTdHtml(sName) + '</div>' +
+          '<div class="text-muted" style="font-size: 0.72rem;">Catalog: ' + cCat + ' • Form: ' + cFrm + ' • Manual: ' + cMan + '</div>' +
+          '</div></div>';
+      }).join('') + '</div>';
+      return;
+    }
+
+    // Level 3: Categories (Catalog, Form, Manual) + Files
+    var seriesFiles = files.filter(function (f) {
+      return f.brand === tdState.brand && f.series === tdState.series;
+    });
+
+    var catMap = { 'Catalog': 0, 'Form': 0, 'Manual': 0 };
+    seriesFiles.forEach(function (f) {
+      var c = f.category || 'Lainnya';
+      catMap[c] = (catMap[c] || 0) + 1;
+    });
+    var catNames = Object.keys(catMap);
+
+    var catBar = '<div class="saas-card p-2 mb-3 d-inline-flex flex-wrap gap-1">' +
+      '<button type="button" class="btn btn-sm fw-semibold px-3 rounded-3 td-cat-btn ' + (tdState.category === 'ALL' ? 'active' : '') + '" onclick="setTechDocCategory(\'ALL\')">' +
+      'Semua <span class="badge bg-white text-dark ms-1 border">' + seriesFiles.length + '</span></button>' +
+      catNames.map(function (c) {
+        return '<button type="button" class="btn btn-sm fw-semibold px-3 rounded-3 td-cat-btn ' + (tdState.category === c ? 'active' : '') + '" onclick="setTechDocCategory(\'' + escTdHtml(c).replace(/'/g, "\\'") + '\')">' +
+          escTdHtml(c) + ' <span class="badge bg-white text-dark ms-1 border">' + catMap[c] + '</span></button>';
+      }).join('') +
+      '</div>';
+
+    var visibleFiles = tdState.category === 'ALL'
+      ? seriesFiles
+      : seriesFiles.filter(function (f) { return f.category === tdState.category; });
+
+    content.innerHTML = catBar + renderTechDocFileCards(visibleFiles, tdState.category === 'ALL');
+  }
+</script>

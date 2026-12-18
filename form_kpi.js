@@ -34,7 +34,15 @@ function doPost(e) {
       saveServiceData: saveServiceData,
       getSppdData: getSppdData,
       saveSppdBatch: saveSppdBatch,
-      updateSppdNomor: updateSppdNomor
+      updateSppdNomor: updateSppdNomor,
+      getWarrantyData: getWarrantyData,
+      saveWarrantyCustomer: saveWarrantyCustomer,
+      deleteWarrantyCustomer: deleteWarrantyCustomer,
+      saveWarrantyUnit: saveWarrantyUnit,
+      deleteWarrantyUnit: deleteWarrantyUnit,
+      saveWarrantyPm: saveWarrantyPm,
+      deleteWarrantyPm: deleteWarrantyPm,
+      getTechDocIndex: getTechDocIndex
     };
 
     if (!handlers[action]) {
@@ -840,4 +848,515 @@ function updateSppdNomor(sppdId, newNomorSppd) {
     updatedCount: updatedCount,
     message: "Nomor SPPD berhasil diperbarui menjadi " + newNomor + "."
   };
+}
+
+
+// =========================================================================
+// MODUL WARRANTY & FREE PM (SPREADSHEET TERPISAH)
+// =========================================================================
+
+var WARRANTY_SPREADSHEET_ID = '1sLJt9Ci_WNmjXmZPSPDkl3sRTTUvcz-BkD_L61ERG_U';
+
+function getWarrantySpreadsheet_() {
+  return SpreadsheetApp.openById(WARRANTY_SPREADSHEET_ID);
+}
+
+function cleanWarrantyCell_(val) {
+  if (val === undefined || val === null) return '';
+  return String(val).replace(/[\u202a\u202c\ufeff]/g, '').trim();
+}
+
+function normalizeWarrantyDate_(val) {
+  if (!val) return '';
+  if (val instanceof Date) {
+    if (isNaN(val.getTime())) return '';
+    var yr = val.getFullYear();
+    if (yr < 1900) return '';
+    return Utilities.formatDate(val, "Asia/Jakarta", "yyyy-MM-dd");
+  }
+  var s = cleanWarrantyCell_(val);
+  if (!s || s === '0000-00-00' || s.indexOf('0000-00-00') === 0) return '';
+  return s.substring(0, 10);
+}
+
+function getNextWarrantyId_(sheet) {
+  var lastRow = sheet.getLastRow();
+  if (lastRow < 2) return 1;
+  var ids = sheet.getRange(2, 1, lastRow - 1, 1).getValues();
+  var maxId = 0;
+  for (var i = 0; i < ids.length; i++) {
+    var num = parseInt(cleanWarrantyCell_(ids[i][0]), 10);
+    if (!isNaN(num) && num > maxId) maxId = num;
+  }
+  return maxId + 1;
+}
+
+function getWarrantyData() {
+  var ss = getWarrantySpreadsheet_();
+  var allCabang = getCabangList();
+
+  // 1. Customer (A-G: cust_id, cust_name, cust_branch, cust_address, cust_email, cust_pic, cust_group)
+  var customers = [];
+  var shCust = ss.getSheetByName('customer');
+  if (shCust && shCust.getLastRow() >= 2) {
+    var cData = shCust.getRange(2, 1, shCust.getLastRow() - 1, 7).getValues();
+    for (var i = 0; i < cData.length; i++) {
+      var cid = cleanWarrantyCell_(cData[i][0]);
+      var cname = cleanWarrantyCell_(cData[i][1]);
+      if (!cid && !cname) continue;
+      if (cid.toLowerCase() === 'cust_id') continue;
+      customers.push({
+        custId: cid,
+        custName: cname,
+        custBranch: cleanWarrantyCell_(cData[i][2]),
+        custAddress: cleanWarrantyCell_(cData[i][3]),
+        custEmail: cleanWarrantyCell_(cData[i][4]),
+        custPic: cleanWarrantyCell_(cData[i][5]),
+        custGroup: cleanWarrantyCell_(cData[i][6])
+      });
+    }
+  }
+
+  // 2. Unit (A-I: unit_id, cust_id, unit_type, unit_sn, unit_en, unit_deliv, unit_pm1, unit_pm2, unit_pm3)
+  var units = [];
+  var shUnit = ss.getSheetByName('unit');
+  if (shUnit && shUnit.getLastRow() >= 2) {
+    var uData = shUnit.getRange(2, 1, shUnit.getLastRow() - 1, 9).getValues();
+    for (var j = 0; j < uData.length; j++) {
+      var uid = cleanWarrantyCell_(uData[j][0]);
+      var usn = cleanWarrantyCell_(uData[j][3]);
+      if (!uid && !usn) continue;
+      if (uid.toLowerCase() === 'unit_id') continue;
+      units.push({
+        unitId: uid,
+        custId: cleanWarrantyCell_(uData[j][1]),
+        unitType: cleanWarrantyCell_(uData[j][2]),
+        unitSn: usn,
+        unitEn: cleanWarrantyCell_(uData[j][4]),
+        unitDeliv: normalizeWarrantyDate_(uData[j][5]),
+        unitPm1: normalizeWarrantyDate_(uData[j][6]),
+        unitPm2: normalizeWarrantyDate_(uData[j][7]),
+        unitPm3: normalizeWarrantyDate_(uData[j][8])
+      });
+    }
+  }
+
+  // 3. PM (A-P: pm_id, cust_id, unit_sn, user_branch, pm_plan1..3, pm_actual1..3, pm_hm1..3, pm_wo1..3)
+  var pms = [];
+  var shPm = ss.getSheetByName('pm');
+  if (shPm && shPm.getLastRow() >= 2) {
+    var pData = shPm.getRange(2, 1, shPm.getLastRow() - 1, 16).getValues();
+    for (var k = 0; k < pData.length; k++) {
+      var pid = cleanWarrantyCell_(pData[k][0]);
+      var psn = cleanWarrantyCell_(pData[k][2]);
+      if (!pid && !psn) continue;
+      if (pid.toLowerCase() === 'pm_id') continue;
+      pms.push({
+        pmId: pid,
+        custId: cleanWarrantyCell_(pData[k][1]),
+        unitSn: psn,
+        userBranch: cleanWarrantyCell_(pData[k][3]),
+        pmPlan1: normalizeWarrantyDate_(pData[k][4]),
+        pmActual1: normalizeWarrantyDate_(pData[k][5]),
+        pmHm1: cleanWarrantyCell_(pData[k][6]),
+        pmWo1: cleanWarrantyCell_(pData[k][7]),
+        pmPlan2: normalizeWarrantyDate_(pData[k][8]),
+        pmActual2: normalizeWarrantyDate_(pData[k][9]),
+        pmHm2: cleanWarrantyCell_(pData[k][10]),
+        pmWo2: cleanWarrantyCell_(pData[k][11]),
+        pmPlan3: normalizeWarrantyDate_(pData[k][12]),
+        pmActual3: normalizeWarrantyDate_(pData[k][13]),
+        pmHm3: cleanWarrantyCell_(pData[k][14]),
+        pmWo3: cleanWarrantyCell_(pData[k][15])
+      });
+    }
+  }
+
+  return {
+    customers: customers,
+    units: units,
+    pms: pms,
+    allCabang: allCabang
+  };
+}
+
+function saveWarrantyCustomer(payload) {
+  var ss = getWarrantySpreadsheet_();
+  var sheet = ss.getSheetByName('customer');
+  if (!sheet) throw new Error("Tab 'customer' tidak ditemukan di spreadsheet Warranty.");
+
+  var custId = cleanWarrantyCell_(payload.custId);
+  var rowValues = [
+    custId,
+    cleanWarrantyCell_(payload.custName),
+    cleanWarrantyCell_(payload.custBranch),
+    cleanWarrantyCell_(payload.custAddress),
+    cleanWarrantyCell_(payload.custEmail),
+    cleanWarrantyCell_(payload.custPic),
+    cleanWarrantyCell_(payload.custGroup)
+  ];
+
+  var targetRow = -1;
+  if (custId !== '') {
+    var lastRow = sheet.getLastRow();
+    if (lastRow >= 2) {
+      var ids = sheet.getRange(2, 1, lastRow - 1, 1).getValues();
+      for (var i = 0; i < ids.length; i++) {
+        if (cleanWarrantyCell_(ids[i][0]) === custId) {
+          targetRow = i + 2;
+          break;
+        }
+      }
+    }
+  }
+
+  if (targetRow > 0) {
+    sheet.getRange(targetRow, 1, 1, 7).setValues([rowValues]);
+    return { success: true, custId: custId, message: "Data customer berhasil diperbarui!" };
+  } else {
+    var newId = custId !== '' ? custId : String(getNextWarrantyId_(sheet));
+    rowValues[0] = newId;
+    sheet.appendRow(rowValues);
+    return { success: true, custId: newId, message: "Customer baru berhasil ditambahkan!" };
+  }
+}
+
+function deleteWarrantyCustomer(custId) {
+  var ss = getWarrantySpreadsheet_();
+  var sheet = ss.getSheetByName('customer');
+  if (!sheet) return { success: false, message: "Tab 'customer' tidak ditemukan." };
+
+  var targetId = cleanWarrantyCell_(custId);
+  var lastRow = sheet.getLastRow();
+  if (lastRow < 2) return { success: false, message: "Data customer kosong." };
+
+  var ids = sheet.getRange(2, 1, lastRow - 1, 1).getValues();
+  for (var i = 0; i < ids.length; i++) {
+    if (cleanWarrantyCell_(ids[i][0]) === targetId) {
+      sheet.deleteRow(i + 2);
+      return { success: true, message: "Data customer berhasil dihapus." };
+    }
+  }
+  return { success: false, message: "Customer ID tidak ditemukan." };
+}
+
+function saveWarrantyUnit(payload) {
+  var ss = getWarrantySpreadsheet_();
+  var sheet = ss.getSheetByName('unit');
+  if (!sheet) throw new Error("Tab 'unit' tidak ditemukan di spreadsheet Warranty.");
+
+  var unitId = cleanWarrantyCell_(payload.unitId);
+  var rowValues = [
+    unitId,
+    cleanWarrantyCell_(payload.custId),
+    cleanWarrantyCell_(payload.unitType),
+    cleanWarrantyCell_(payload.unitSn),
+    cleanWarrantyCell_(payload.unitEn),
+    cleanWarrantyCell_(payload.unitDeliv),
+    cleanWarrantyCell_(payload.unitPm1),
+    cleanWarrantyCell_(payload.unitPm2),
+    cleanWarrantyCell_(payload.unitPm3)
+  ];
+
+  var targetRow = -1;
+  if (unitId !== '') {
+    var lastRow = sheet.getLastRow();
+    if (lastRow >= 2) {
+      var ids = sheet.getRange(2, 1, lastRow - 1, 1).getValues();
+      for (var i = 0; i < ids.length; i++) {
+        if (cleanWarrantyCell_(ids[i][0]) === unitId) {
+          targetRow = i + 2;
+          break;
+        }
+      }
+    }
+  }
+
+  if (targetRow > 0) {
+    var oldSnUnit = cleanWarrantyCell_(payload.oldUnitSn || sheet.getRange(targetRow, 4).getValue()).toUpperCase();
+    var newSnUnit = cleanWarrantyCell_(payload.unitSn).toUpperCase();
+    sheet.getRange(targetRow, 1, 1, 9).setValues([rowValues]);
+
+    // Sinkronkan perubahan cust_id, unit_sn, dan jadwal PM1-PM3 ke tab 'pm'
+    var shPmSync = ss.getSheetByName('pm');
+    if (shPmSync && shPmSync.getLastRow() >= 2 && (oldSnUnit || newSnUnit)) {
+      var pmLast = shPmSync.getLastRow();
+      var pmRows = shPmSync.getRange(2, 1, pmLast - 1, 16).getValues();
+      for (var pIdx = 0; pIdx < pmRows.length; pIdx++) {
+        var rowSn = cleanWarrantyCell_(pmRows[pIdx][2]).toUpperCase();
+        if (rowSn && (rowSn === oldSnUnit || rowSn === newSnUnit)) {
+          var targetPmRow = pIdx + 2;
+          shPmSync.getRange(targetPmRow, 2).setValue(cleanWarrantyCell_(payload.custId));
+          shPmSync.getRange(targetPmRow, 3).setValue(cleanWarrantyCell_(payload.unitSn));
+          shPmSync.getRange(targetPmRow, 5).setValue(cleanWarrantyCell_(payload.unitPm1));
+          shPmSync.getRange(targetPmRow, 9).setValue(cleanWarrantyCell_(payload.unitPm2));
+          shPmSync.getRange(targetPmRow, 13).setValue(cleanWarrantyCell_(payload.unitPm3));
+        }
+      }
+    }
+    return { success: true, unitId: unitId, message: "Data unit berhasil diperbarui & disinkronkan ke PM!" };
+  } else {
+    var newId = unitId !== '' ? unitId : String(getNextWarrantyId_(sheet));
+    rowValues[0] = newId;
+    sheet.appendRow(rowValues);
+
+    if (payload.autoCreatePm) {
+      var shPm = ss.getSheetByName('pm');
+      if (shPm) {
+        var newPmId = String(getNextWarrantyId_(shPm));
+        shPm.appendRow([
+          newPmId,
+          cleanWarrantyCell_(payload.custId),
+          cleanWarrantyCell_(payload.unitSn),
+          cleanWarrantyCell_(payload.userBranch),
+          cleanWarrantyCell_(payload.unitPm1), '', '', '',
+          cleanWarrantyCell_(payload.unitPm2), '', '', '',
+          cleanWarrantyCell_(payload.unitPm3), '', '', ''
+        ]);
+      }
+    }
+    return { success: true, unitId: newId, message: "Unit baru berhasil ditambahkan!" };
+  }
+}
+
+function deleteWarrantyUnit(unitId) {
+  var ss = getWarrantySpreadsheet_();
+  var sheet = ss.getSheetByName('unit');
+  if (!sheet) return { success: false, message: "Tab 'unit' tidak ditemukan." };
+
+  var targetId = cleanWarrantyCell_(unitId);
+  var lastRow = sheet.getLastRow();
+  if (lastRow < 2) return { success: false, message: "Data unit kosong." };
+
+  var ids = sheet.getRange(2, 1, lastRow - 1, 1).getValues();
+  for (var i = 0; i < ids.length; i++) {
+    if (cleanWarrantyCell_(ids[i][0]) === targetId) {
+      sheet.deleteRow(i + 2);
+      return { success: true, message: "Data unit berhasil dihapus." };
+    }
+  }
+  return { success: false, message: "Unit ID tidak ditemukan." };
+}
+
+function saveWarrantyPm(payload) {
+  var ss = getWarrantySpreadsheet_();
+  var sheet = ss.getSheetByName('pm');
+  if (!sheet) throw new Error("Tab 'pm' tidak ditemukan di spreadsheet Warranty.");
+
+  var pmId = cleanWarrantyCell_(payload.pmId);
+  var rowValues = [
+    pmId,
+    cleanWarrantyCell_(payload.custId),
+    cleanWarrantyCell_(payload.unitSn),
+    cleanWarrantyCell_(payload.userBranch),
+    cleanWarrantyCell_(payload.pmPlan1),
+    cleanWarrantyCell_(payload.pmActual1),
+    cleanWarrantyCell_(payload.pmHm1),
+    cleanWarrantyCell_(payload.pmWo1),
+    cleanWarrantyCell_(payload.pmPlan2),
+    cleanWarrantyCell_(payload.pmActual2),
+    cleanWarrantyCell_(payload.pmHm2),
+    cleanWarrantyCell_(payload.pmWo2),
+    cleanWarrantyCell_(payload.pmPlan3),
+    cleanWarrantyCell_(payload.pmActual3),
+    cleanWarrantyCell_(payload.pmHm3),
+    cleanWarrantyCell_(payload.pmWo3)
+  ];
+
+  var targetRow = -1;
+  if (pmId !== '') {
+    var lastRow = sheet.getLastRow();
+    if (lastRow >= 2) {
+      var ids = sheet.getRange(2, 1, lastRow - 1, 1).getValues();
+      for (var i = 0; i < ids.length; i++) {
+        if (cleanWarrantyCell_(ids[i][0]) === pmId) {
+          targetRow = i + 2;
+          break;
+        }
+      }
+    }
+  }
+
+  if (targetRow > 0) {
+    var oldSnPm = cleanWarrantyCell_(payload.oldUnitSn || sheet.getRange(targetRow, 3).getValue()).toUpperCase();
+    var newSnPm = cleanWarrantyCell_(payload.unitSn).toUpperCase();
+    sheet.getRange(targetRow, 1, 1, 16).setValues([rowValues]);
+
+    // Sinkronkan perubahan cust_id, unit_sn, dan plan PM1-PM3 ke tab 'unit'
+    var shUnitSync = ss.getSheetByName('unit');
+    if (shUnitSync && shUnitSync.getLastRow() >= 2 && (oldSnPm || newSnPm)) {
+      var uLast = shUnitSync.getLastRow();
+      var uRows = shUnitSync.getRange(2, 1, uLast - 1, 9).getValues();
+      for (var uIdx = 0; uIdx < uRows.length; uIdx++) {
+        var uRowSn = cleanWarrantyCell_(uRows[uIdx][3]).toUpperCase();
+        if (uRowSn && (uRowSn === oldSnPm || uRowSn === newSnPm)) {
+          var targetUnitRow = uIdx + 2;
+          shUnitSync.getRange(targetUnitRow, 2).setValue(cleanWarrantyCell_(payload.custId));
+          shUnitSync.getRange(targetUnitRow, 4).setValue(cleanWarrantyCell_(payload.unitSn));
+          shUnitSync.getRange(targetUnitRow, 7).setValue(cleanWarrantyCell_(payload.pmPlan1));
+          shUnitSync.getRange(targetUnitRow, 8).setValue(cleanWarrantyCell_(payload.pmPlan2));
+          shUnitSync.getRange(targetUnitRow, 9).setValue(cleanWarrantyCell_(payload.pmPlan3));
+        }
+      }
+    }
+    return { success: true, pmId: pmId, message: "Data Warranty / Free PM berhasil diperbarui & disinkronkan ke Unit!" };
+  } else {
+    var newId = pmId !== '' ? pmId : String(getNextWarrantyId_(sheet));
+    rowValues[0] = newId;
+    sheet.appendRow(rowValues);
+    return { success: true, pmId: newId, message: "Data Warranty / Free PM baru berhasil ditambahkan!" };
+  }
+}
+
+function deleteWarrantyPm(pmId) {
+  var ss = getWarrantySpreadsheet_();
+  var sheet = ss.getSheetByName('pm');
+  if (!sheet) return { success: false, message: "Tab 'pm' tidak ditemukan." };
+
+  var targetId = cleanWarrantyCell_(pmId);
+  var lastRow = sheet.getLastRow();
+  if (lastRow < 2) return { success: false, message: "Data PM kosong." };
+
+  var ids = sheet.getRange(2, 1, lastRow - 1, 1).getValues();
+  for (var i = 0; i < ids.length; i++) {
+    if (cleanWarrantyCell_(ids[i][0]) === targetId) {
+      sheet.deleteRow(i + 2);
+      return { success: true, message: "Data Warranty / Free PM berhasil dihapus." };
+    }
+  }
+  return { success: false, message: "PM ID tidak ditemukan." };
+}
+
+
+// =========================================================================
+// MODUL TECHNICAL DOCUMENT (GOOGLE DRIVE FOLDER EXPLORER)
+// =========================================================================
+
+var TECH_DOC_ROOT_FOLDER_ID = '1NQMKXOGpnFJIzv3p6l0_isVEy6v-EYGM';
+
+function detectTechDocType_(name, mimeType) {
+  var lower = String(name || '').toLowerCase();
+  var mime = String(mimeType || '').toLowerCase();
+  if (mime.indexOf('pdf') !== -1 || lower.endsWith('.pdf')) return 'pdf';
+  if (mime.indexOf('spreadsheet') !== -1 || mime.indexOf('excel') !== -1 || lower.endsWith('.xlsx') || lower.endsWith('.xls') || lower.endsWith('.csv')) return 'excel';
+  if (mime.indexOf('document') !== -1 || mime.indexOf('word') !== -1 || lower.endsWith('.docx') || lower.endsWith('.doc')) return 'word';
+  if (mime.indexOf('image/') !== -1 || lower.endsWith('.png') || lower.endsWith('.jpg') || lower.endsWith('.jpeg')) return 'image';
+  return 'other';
+}
+
+function collectTechDocFiles_(folder, brand, series, category, outFiles) {
+  var files = folder.getFiles();
+  while (files.hasNext()) {
+    var f = files.next();
+    var fname = f.getName();
+    var mime = f.getMimeType();
+    outFiles.push({
+      id: f.getId(),
+      name: fname,
+      type: detectTechDocType_(fname, mime),
+      size: f.getSize(),
+      updated: Utilities.formatDate(f.getLastUpdated(), "Asia/Jakarta", "yyyy-MM-dd"),
+      brand: brand,
+      series: series,
+      category: category
+    });
+  }
+  var subs = folder.getFolders();
+  while (subs.hasNext()) {
+    collectTechDocFiles_(subs.next(), brand, series, category, outFiles);
+  }
+}
+
+function getTechDocIndex(forceRefresh) {
+  var cache = CacheService.getScriptCache();
+  var cacheKey = 'tech_doc_index_v1';
+  if (!forceRefresh) {
+    var cached = cache.get(cacheKey);
+    if (cached) {
+      try {
+        return JSON.parse(cached);
+      } catch (e) {}
+    }
+  }
+
+  var root = DriveApp.getFolderById(TECH_DOC_ROOT_FOLDER_ID);
+  var files = [];
+  var brands = [];
+
+  var brandFolders = root.getFolders();
+  while (brandFolders.hasNext()) {
+    var bf = brandFolders.next();
+    var brandName = bf.getName();
+    var seriesSet = {};
+
+    // File langsung di folder Brand
+    var bDirect = bf.getFiles();
+    while (bDirect.hasNext()) {
+      var f1 = bDirect.next();
+      seriesSet['Umum'] = true;
+      files.push({
+        id: f1.getId(),
+        name: f1.getName(),
+        type: detectTechDocType_(f1.getName(), f1.getMimeType()),
+        size: f1.getSize(),
+        updated: Utilities.formatDate(f1.getLastUpdated(), "Asia/Jakarta", "yyyy-MM-dd"),
+        brand: brandName,
+        series: 'Umum',
+        category: 'Lainnya'
+      });
+    }
+
+    var seriesFolders = bf.getFolders();
+    while (seriesFolders.hasNext()) {
+      var sf = seriesFolders.next();
+      var seriesName = sf.getName();
+      seriesSet[seriesName] = true;
+
+      // File langsung di folder Series
+      var sDirect = sf.getFiles();
+      while (sDirect.hasNext()) {
+        var f2 = sDirect.next();
+        files.push({
+          id: f2.getId(),
+          name: f2.getName(),
+          type: detectTechDocType_(f2.getName(), f2.getMimeType()),
+          size: f2.getSize(),
+          updated: Utilities.formatDate(f2.getLastUpdated(), "Asia/Jakarta", "yyyy-MM-dd"),
+          brand: brandName,
+          series: seriesName,
+          category: 'Lainnya'
+        });
+      }
+
+      // Subfolder Kategori (Catalog, Form, Manual, dll)
+      var catFolders = sf.getFolders();
+      while (catFolders.hasNext()) {
+        var cf = catFolders.next();
+        collectTechDocFiles_(cf, brandName, seriesName, cf.getName(), files);
+      }
+    }
+
+    brands.push({
+      name: brandName,
+      series: Object.keys(seriesSet).sort()
+    });
+  }
+
+  brands.sort(function (a, b) { return a.name.localeCompare(b.name); });
+  files.sort(function (a, b) { return a.name.localeCompare(b.name); });
+
+  var result = {
+    brands: brands,
+    files: files,
+    syncedAt: Utilities.formatDate(new Date(), "Asia/Jakarta", "dd-MM-yyyy HH:mm")
+  };
+
+  try {
+    var serialized = JSON.stringify(result);
+    if (serialized.length < 95000) {
+      cache.put(cacheKey, serialized, 1800);
+    }
+  } catch (e) {}
+
+  return result;
 }

@@ -77,7 +77,7 @@ $shim = @'
 $index = $index.Replace('</head>', $shim)
 
 # Ganti semua <?!= include('nama'); ?> dengan isi file HTML aslinya
-$modules = @('dashboard', 'kpi_part', 'quotation_part', 'sppd', 'kpi_service')
+$modules = @('dashboard', 'kpi_part', 'quotation_part', 'sppd', 'kpi_service', 'warranty', 'tech_doc')
 foreach ($mod in $modules) {
   $modPath = Join-Path $root "$mod.html"
   if (Test-Path $modPath) {

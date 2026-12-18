@@ -1,0 +1,2158 @@
+<!-- =========================================================================
+     MODUL WARRANTY & FREE PM (Customer, Unit, Tracking PM1 - PM3)
+     ========================================================================= -->
+<div id="viewWarranty" class="d-none">
+  <!-- Header & Tab Switcher -->
+  <div
+    class="d-flex flex-column flex-md-row justify-content-between align-items-start align-items-md-center gap-3 mb-4">
+    <div>
+      <span class="badge bg-success bg-opacity-10 text-success fw-bold px-2 py-1 mb-1">
+        <i class="bi bi-shield-check me-1"></i>PERIODICAL MAINTENANCE
+      </span>
+      <h4 class="fw-bold mb-0 text-dark">Portal Data PM</h4>
+      </p>
+    </div>
+
+    <div class="d-flex flex-wrap gap-2 w-100 w-md-auto justify-content-md-end">
+      <button type="button" class="btn btn-light border btn-sm fw-semibold" onclick="loadWarrantyModule(true)"
+        id="btnRefreshWarranty">
+        <i class="bi bi-arrow-clockwise me-1"></i> Refresh
+      </button>
+      <button type="button" class="btn btn-primary btn-sm fw-bold shadow-sm d-none" id="btnWarrantyAdd" onclick="openWarrantyAddModal()">
+        <i class="bi bi-plus-circle me-1"></i> <span id="btnLabelWarrantyAdd">Tambah Unit</span>
+      </button>
+    </div>
+  </div>
+
+  <!-- Sub-Tab Navigation -->
+  <div class="saas-card p-2 mb-4 d-inline-flex flex-wrap gap-1 w-100 w-md-auto">
+    <button type="button" class="btn btn-sm fw-semibold px-3 rounded-3 warranty-tab-btn active" id="wTabBtnPm"
+      onclick="switchWarrantyTab('pm')">
+      <i class="bi bi-clipboard2-check me-1"></i> Tracking Free PM
+      <span class="badge bg-white text-dark ms-1 border" id="wCountBadgePm">0</span>
+    </button>
+    <button type="button" class="btn btn-sm fw-semibold px-3 rounded-3 warranty-tab-btn" id="wTabBtnUnit"
+      onclick="switchWarrantyTab('unit')">
+      <i class="bi bi-truck me-1"></i> Data Unit
+      <span class="badge bg-light text-dark ms-1 border" id="wCountBadgeUnit">0</span>
+    </button>
+    <button type="button" class="btn btn-sm fw-semibold px-3 rounded-3 warranty-tab-btn" id="wTabBtnCustomer"
+      onclick="switchWarrantyTab('customer')">
+      <i class="bi bi-buildings me-1"></i> Data Customer
+      <span class="badge bg-light text-dark ms-1 border" id="wCountBadgeCust">0</span>
+    </button>
+  </div>
+
+  <!-- Summary Cards -->
+  <div class="row g-3 mb-4">
+    <div class="col-12 col-md-4">
+      <div class="saas-card p-3 h-100">
+        <div class="text-muted small fw-semibold mb-1"><i class="bi bi-truck text-primary me-1"></i> Total Unit
+          Terdaftar</div>
+        <div class="fw-bold text-dark" style="font-size: clamp(1.35rem, 2.5vw, 1.75rem);" id="wStatTotalUnit">0</div>
+        <div class="text-muted" style="font-size: 0.78rem;" id="wStatTotalCustInfo">0 Customer aktif</div>
+      </div>
+    </div>
+    <div class="col-12 col-md-4">
+      <div class="saas-card p-3 h-100">
+        <div class="text-muted small fw-semibold mb-1"><i class="bi bi-check-circle-fill text-success me-1"></i> Free PM
+          Lengkap (PM1–PM3)</div>
+        <div class="fw-bold text-success" style="font-size: clamp(1.35rem, 2.5vw, 1.75rem);" id="wStatPmDone">0</div>
+        <div class="text-muted" style="font-size: 0.78rem;" id="wStatPmDonePct">0% dari total tracking PM</div>
+      </div>
+    </div>
+    <div class="col-12 col-md-4">
+      <div class="saas-card p-3 h-100">
+        <div class="text-muted small fw-semibold mb-1"><i class="bi bi-hourglass-split text-warning me-1"></i>
+          Outstanding PM</div>
+        <div class="fw-bold text-warning" style="font-size: clamp(1.35rem, 2.5vw, 1.75rem);" id="wStatPmPending">0</div>
+        <div class="text-muted" style="font-size: 0.78rem;" id="wStatPmPendingSub">0 Missed • 0 Upcoming</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Breakdown Missed & Upcoming per Tahap PM (Klik untuk langsung filter) -->
+  <div class="row g-3 mb-4">
+    <div class="col-12 col-lg-6">
+      <div class="saas-card p-3 h-100 border-start border-4 border-danger">
+        <div class="d-flex justify-content-between align-items-center mb-2 flex-wrap gap-2">
+          <div class="small fw-bold text-danger"><i class="bi bi-exclamation-triangle-fill me-1"></i> Missed (Jadwal Terlewat)</div>
+          <div class="d-flex align-items-center gap-1 flex-wrap">
+            <div class="btn-group btn-group-sm" role="group">
+              <button type="button" class="btn btn-danger fw-semibold py-0 px-2" style="font-size: 0.72rem;" id="wMissedModeSummary" onclick="switchBucketSummaryMode('missed','summary')">Summary</button>
+              <button type="button" class="btn btn-light border fw-semibold py-0 px-2" style="font-size: 0.72rem;" id="wMissedModeMonthly" onclick="switchBucketSummaryMode('missed','monthly')">Per Bulan</button>
+            </div>
+            <input type="month" class="form-control form-control-sm d-none py-0" id="wMissedMonthPicker" style="width: auto; font-size: 0.72rem; height: 24px;" onchange="renderWarrantyPmTable()">
+            <span class="badge bg-danger bg-opacity-10 text-danger border border-danger border-opacity-25" id="wSumMissedTotal">0 Total</span>
+          </div>
+        </div>
+        <div class="row g-2">
+          <div class="col-4">
+            <button type="button" class="btn btn-light border w-100 text-start p-2 rounded-3 warranty-mini-stat"
+              onclick="jumpToPmFilter('pm1','missed')">
+              <div class="text-muted" style="font-size: 0.72rem;">Missed PM 1</div>
+              <div class="d-flex align-items-baseline justify-content-between gap-1">
+                <span class="fw-bold text-danger fs-5 mb-0" id="wSumMissed1">0</span>
+                <span class="badge bg-danger bg-opacity-10 text-danger" style="font-size: 0.68rem;" id="wSumMissedPct1">0%</span>
+              </div>
+            </button>
+          </div>
+          <div class="col-4">
+            <button type="button" class="btn btn-light border w-100 text-start p-2 rounded-3 warranty-mini-stat"
+              onclick="jumpToPmFilter('pm2','missed')">
+              <div class="text-muted" style="font-size: 0.72rem;">Missed PM 2</div>
+              <div class="d-flex align-items-baseline justify-content-between gap-1">
+                <span class="fw-bold text-danger fs-5 mb-0" id="wSumMissed2">0</span>
+                <span class="badge bg-danger bg-opacity-10 text-danger" style="font-size: 0.68rem;" id="wSumMissedPct2">0%</span>
+              </div>
+            </button>
+          </div>
+          <div class="col-4">
+            <button type="button" class="btn btn-light border w-100 text-start p-2 rounded-3 warranty-mini-stat"
+              onclick="jumpToPmFilter('pm3','missed')">
+              <div class="text-muted" style="font-size: 0.72rem;">Missed PM 3</div>
+              <div class="d-flex align-items-baseline justify-content-between gap-1">
+                <span class="fw-bold text-danger fs-5 mb-0" id="wSumMissed3">0</span>
+                <span class="badge bg-danger bg-opacity-10 text-danger" style="font-size: 0.68rem;" id="wSumMissedPct3">0%</span>
+              </div>
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="col-12 col-lg-6">
+      <div class="saas-card p-3 h-100 border-start border-4 border-primary">
+        <div class="d-flex justify-content-between align-items-center mb-2 flex-wrap gap-2">
+          <div class="small fw-bold text-primary"><i class="bi bi-calendar2-check-fill me-1"></i> Upcoming (On Schedule)</div>
+          <div class="d-flex gap-1 align-items-center flex-wrap">
+            <div class="btn-group btn-group-sm" role="group">
+              <button type="button" class="btn btn-primary fw-semibold py-0 px-2" style="font-size: 0.72rem;" id="wUpcomingModeSummary" onclick="switchBucketSummaryMode('upcoming','summary')">Summary</button>
+              <button type="button" class="btn btn-light border fw-semibold py-0 px-2" style="font-size: 0.72rem;" id="wUpcomingModeMonthly" onclick="switchBucketSummaryMode('upcoming','monthly')">Per Bulan</button>
+            </div>
+            <input type="month" class="form-control form-control-sm d-none py-0" id="wUpcomingMonthPicker" style="width: auto; font-size: 0.72rem; height: 24px;" onchange="renderWarrantyPmTable()">
+            <span class="badge bg-primary bg-opacity-10 text-primary border border-primary border-opacity-25" id="wSumUpcomingTotal">0 Total</span>
+          </div>
+        </div>
+        <div class="row g-2">
+          <div class="col-4">
+            <button type="button" class="btn btn-light border w-100 text-start p-2 rounded-3 warranty-mini-stat"
+              onclick="jumpToPmFilter('pm1','upcoming')">
+              <div class="text-muted" style="font-size: 0.72rem;">Upcoming PM 1</div>
+              <div class="d-flex align-items-baseline justify-content-between gap-1">
+                <span class="fw-bold text-primary fs-5 mb-0" id="wSumUpcoming1">0</span>
+                <span class="badge bg-primary bg-opacity-10 text-primary" style="font-size: 0.68rem;" id="wSumUpcomingPct1">0%</span>
+              </div>
+            </button>
+          </div>
+          <div class="col-4">
+            <button type="button" class="btn btn-light border w-100 text-start p-2 rounded-3 warranty-mini-stat"
+              onclick="jumpToPmFilter('pm2','upcoming')">
+              <div class="text-muted" style="font-size: 0.72rem;">Upcoming PM 2</div>
+              <div class="d-flex align-items-baseline justify-content-between gap-1">
+                <span class="fw-bold text-primary fs-5 mb-0" id="wSumUpcoming2">0</span>
+                <span class="badge bg-primary bg-opacity-10 text-primary" style="font-size: 0.68rem;" id="wSumUpcomingPct2">0%</span>
+              </div>
+            </button>
+          </div>
+          <div class="col-4">
+            <button type="button" class="btn btn-light border w-100 text-start p-2 rounded-3 warranty-mini-stat"
+              onclick="jumpToPmFilter('pm3','upcoming')">
+              <div class="text-muted" style="font-size: 0.72rem;">Upcoming PM 3</div>
+              <div class="d-flex align-items-baseline justify-content-between gap-1">
+                <span class="fw-bold text-primary fs-5 mb-0" id="wSumUpcoming3">0</span>
+                <span class="badge bg-primary bg-opacity-10 text-primary" style="font-size: 0.68rem;" id="wSumUpcomingPct3">0%</span>
+              </div>
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Row 3: On-Schedule Execution Rate (Actual <= Plan) per Tahap PM -->
+  <div class="saas-card p-3 mb-4 border-start border-4 border-success">
+    <div class="d-flex justify-content-between align-items-center mb-2 flex-wrap gap-2">
+      <div>
+        <div class="small fw-bold text-success"><i class="bi bi-speedometer2 me-1"></i> Ketepatan Jadwal PM (On Schedule)</div>
+        <div class="text-muted" style="font-size: 0.74rem;" id="wOnTimeSubtitle">Dihitung dari unit yang sudah dikerjakan & memiliki Plan Date (Actual ≤ Plan)</div>
+      </div>
+      <div class="d-flex align-items-center gap-2 flex-wrap">
+        <div class="btn-group btn-group-sm" role="group" aria-label="Mode Ketepatan PM">
+          <button type="button" class="btn btn-success fw-semibold" id="wOnTimeModeSummary" onclick="switchOnTimeMode('summary')">Summary</button>
+          <button type="button" class="btn btn-light border fw-semibold" id="wOnTimeModeMonthly" onclick="switchOnTimeMode('monthly')">Per Bulan</button>
+        </div>
+        <input type="month" class="form-control form-control-sm d-none" id="wOnTimeMonthPicker" style="width: auto;" onchange="renderWarrantyPmTable()">
+      </div>
+    </div>
+    <div class="row g-3">
+      <div class="col-12 col-md-4">
+        <div class="p-2 bg-light rounded-3 border">
+          <div class="d-flex justify-content-between align-items-center mb-1">
+            <span class="small fw-bold text-dark">PM 1 On Schedule</span>
+            <span class="fw-bold text-success" id="wOnTimePct1">0%</span>
+          </div>
+          <div class="progress mb-1" style="height: 6px;">
+            <div class="progress-bar bg-success" id="wOnTimeBar1" style="width: 0%;"></div>
+          </div>
+          <div class="text-muted" style="font-size: 0.72rem;" id="wOnTimeSub1">0 / 0 unit tepat waktu</div>
+        </div>
+      </div>
+      <div class="col-12 col-md-4">
+        <div class="p-2 bg-light rounded-3 border">
+          <div class="d-flex justify-content-between align-items-center mb-1">
+            <span class="small fw-bold text-dark">PM 2 On Schedule</span>
+            <span class="fw-bold text-success" id="wOnTimePct2">0%</span>
+          </div>
+          <div class="progress mb-1" style="height: 6px;">
+            <div class="progress-bar bg-success" id="wOnTimeBar2" style="width: 0%;"></div>
+          </div>
+          <div class="text-muted" style="font-size: 0.72rem;" id="wOnTimeSub2">0 / 0 unit tepat waktu</div>
+        </div>
+      </div>
+      <div class="col-12 col-md-4">
+        <div class="p-2 bg-light rounded-3 border">
+          <div class="d-flex justify-content-between align-items-center mb-1">
+            <span class="small fw-bold text-dark">PM 3 On Schedule</span>
+            <span class="fw-bold text-success" id="wOnTimePct3">0%</span>
+          </div>
+          <div class="progress mb-1" style="height: 6px;">
+            <div class="progress-bar bg-success" id="wOnTimeBar3" style="width: 0%;"></div>
+          </div>
+          <div class="text-muted" style="font-size: 0.72rem;" id="wOnTimeSub3">0 / 0 unit tepat waktu</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ================= SUB-TAB 1: TRACKING FREE PM ================= -->
+  <div id="wPanePm" class="d-flex flex-column gap-3">
+    <!-- Filter & Stage Nav Tabs Card -->
+    <div class="saas-card p-3 p-md-4">
+      <div class="d-flex flex-wrap gap-1 mb-3 pb-3 border-bottom" id="wPmStageTabs">
+        <button type="button" class="btn btn-sm fw-semibold px-3 rounded-3 warranty-stage-btn active" id="wStageBtnAll"
+          onclick="switchPmStageTab('all_active')">
+          Semua Aktif <span class="badge bg-white text-dark ms-1 border" id="wStageCountAll">0</span>
+        </button>
+        <button type="button" class="btn btn-sm fw-semibold px-3 rounded-3 warranty-stage-btn" id="wStageBtn1"
+          onclick="switchPmStageTab('pm1')">
+          PM 1 <span class="badge bg-light text-dark ms-1 border" id="wStageCount1">0</span>
+        </button>
+        <button type="button" class="btn btn-sm fw-semibold px-3 rounded-3 warranty-stage-btn" id="wStageBtn2"
+          onclick="switchPmStageTab('pm2')">
+          PM 2 <span class="badge bg-light text-dark ms-1 border" id="wStageCount2">0</span>
+        </button>
+        <button type="button" class="btn btn-sm fw-semibold px-3 rounded-3 warranty-stage-btn" id="wStageBtn3"
+          onclick="switchPmStageTab('pm3')">
+          PM 3 <span class="badge bg-light text-dark ms-1 border" id="wStageCount3">0</span>
+        </button>
+        <button type="button" class="btn btn-sm fw-semibold px-3 rounded-3 warranty-stage-btn" id="wStageBtnDone"
+          onclick="switchPmStageTab('done')">
+          <i class="bi bi-check2-all me-1"></i>Selesai <span class="badge bg-light text-dark ms-1 border"
+            id="wStageCountDone">0</span>
+        </button>
+      </div>
+
+      <div class="row g-2 align-items-end">
+        <div class="col-12 col-md-5">
+          <label class="form-label small fw-bold text-muted mb-1">Cari Unit SN / Customer / WO</label>
+          <div class="input-group input-group-sm">
+            <span class="input-group-text bg-light"><i class="bi bi-search"></i></span>
+            <input type="text" class="form-control" id="wFilterPmSearch"
+              placeholder="Ketik SN, nama customer, atau WO..." oninput="resetPmSubPages(); renderWarrantyPmTable()">
+          </div>
+        </div>
+        <div class="col-8 col-md-4">
+          <label class="form-label small fw-bold text-muted mb-1">Cabang</label>
+          <select class="form-select form-select-sm" id="wFilterPmBranch"
+            onchange="resetPmSubPages(); renderWarrantyPmTable()">
+            <option value="">Semua Cabang</option>
+          </select>
+        </div>
+        <div class="col-4 col-md-3 text-end">
+          <span class="text-muted small" id="wPmResultInfo">0 data</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- NAV TAB: MISSED vs UPCOMING -->
+    <div id="wPmBucketTabs" class="saas-card p-2 d-inline-flex flex-wrap gap-1 align-self-start">
+      <button type="button" class="btn btn-sm fw-semibold px-3 rounded-3 warranty-bucket-btn active-missed"
+        id="wBucketBtnMissed" onclick="switchPmBucketTab('missed')">
+        <i class="bi bi-exclamation-triangle-fill me-1"></i> Missed (Terlewat)
+        <span class="badge bg-white text-danger ms-1 border" id="wBucketCountMissed">0</span>
+      </button>
+      <button type="button" class="btn btn-sm fw-semibold px-3 rounded-3 warranty-bucket-btn" id="wBucketBtnUpcoming"
+        onclick="switchPmBucketTab('upcoming')">
+        <i class="bi bi-calendar2-check-fill me-1"></i> Upcoming (On Schedule)
+        <span class="badge bg-light text-dark ms-1 border" id="wBucketCountUpcoming">0</span>
+      </button>
+    </div>
+
+    <!-- SECTION: MISSED -->
+    <div id="wPmMissedSection" class="saas-card p-3 p-md-4 border-start border-4 border-danger">
+      <div class="d-flex justify-content-between align-items-center mb-3">
+        <div class="d-flex align-items-center gap-2">
+          <span class="p-2 rounded-3 bg-danger bg-opacity-10 text-danger d-inline-flex">
+            <i class="bi bi-exclamation-triangle-fill"></i>
+          </span>
+          <div>
+            <h6 class="fw-bold text-danger mb-0">Missed (Jadwal Terlewat)</h6>
+            <div class="text-muted" style="font-size: 0.78rem;">Plan Date sudah lewat dan Actual Date belum diisi</div>
+          </div>
+        </div>
+        <span class="badge bg-danger rounded-pill px-3 py-2" id="wPmMissedBadge">0</span>
+      </div>
+
+      <div class="table-responsive d-none d-md-block">
+        <table class="table table-saas align-middle mb-0">
+          <thead>
+            <tr>
+              <th class="w-sortable" onclick="toggleWarrantySort('pm','unit_cust')">Unit & Customer <i class="bi bi-arrow-down-up ms-1 small text-muted"></i></th>
+              <th class="w-sortable" onclick="toggleWarrantySort('pm','branch')">Cabang <i class="bi bi-arrow-down-up ms-1 small text-muted"></i></th>
+              <th class="w-sortable" onclick="toggleWarrantySort('pm','stage')">Tahap <i class="bi bi-arrow-down-up ms-1 small text-muted"></i></th>
+              <th class="w-sortable" onclick="toggleWarrantySort('pm','plan')">Plan Date <i class="bi bi-arrow-down-up ms-1 small text-muted"></i></th>
+              <th class="w-sortable" onclick="toggleWarrantySort('pm','days')">Keterangan <i class="bi bi-arrow-down-up ms-1 small text-muted"></i></th>
+              <th class="text-end">Aksi</th>
+            </tr>
+          </thead>
+          <tbody id="wPmMissedTableBody"></tbody>
+        </table>
+      </div>
+      <div class="d-md-none d-flex flex-column gap-2" id="wPmMissedMobileList"></div>
+      <div class="d-flex justify-content-between align-items-center mt-3 pt-2 border-top" id="wPmMissedPagination">
+      </div>
+    </div>
+
+    <!-- SECTION: UPCOMING -->
+    <div id="wPmUpcomingSection" class="saas-card p-3 p-md-4 border-start border-4 border-primary">
+      <div class="d-flex justify-content-between align-items-center mb-3">
+        <div class="d-flex align-items-center gap-2">
+          <span class="p-2 rounded-3 bg-primary bg-opacity-10 text-primary d-inline-flex">
+            <i class="bi bi-calendar2-check-fill"></i>
+          </span>
+          <div>
+            <h6 class="fw-bold text-primary mb-0">Upcoming (On Schedule)</h6>
+            <div class="text-muted" style="font-size: 0.78rem;">Jadwal PM mendatang atau belum memiliki Plan Date</div>
+          </div>
+        </div>
+        <span class="badge bg-primary rounded-pill px-3 py-2" id="wPmUpcomingBadge">0</span>
+      </div>
+
+      <div class="table-responsive d-none d-md-block">
+        <table class="table table-saas align-middle mb-0">
+          <thead>
+            <tr>
+              <th class="w-sortable" onclick="toggleWarrantySort('pm','unit_cust')">Unit & Customer <i class="bi bi-arrow-down-up ms-1 small text-muted"></i></th>
+              <th class="w-sortable" onclick="toggleWarrantySort('pm','branch')">Cabang <i class="bi bi-arrow-down-up ms-1 small text-muted"></i></th>
+              <th class="w-sortable" onclick="toggleWarrantySort('pm','stage')">Tahap <i class="bi bi-arrow-down-up ms-1 small text-muted"></i></th>
+              <th class="w-sortable" onclick="toggleWarrantySort('pm','plan')">Plan Date <i class="bi bi-arrow-down-up ms-1 small text-muted"></i></th>
+              <th class="w-sortable" onclick="toggleWarrantySort('pm','days')">Keterangan <i class="bi bi-arrow-down-up ms-1 small text-muted"></i></th>
+              <th class="text-end">Aksi</th>
+            </tr>
+          </thead>
+          <tbody id="wPmUpcomingTableBody"></tbody>
+        </table>
+      </div>
+      <div class="d-md-none d-flex flex-column gap-2" id="wPmUpcomingMobileList"></div>
+      <div class="d-flex justify-content-between align-items-center mt-3 pt-2 border-top" id="wPmUpcomingPagination">
+      </div>
+    </div>
+
+    <!-- SECTION: SELESAI -->
+    <div id="wPmDoneSection" class="saas-card p-3 p-md-4 border-start border-4 border-success d-none">
+      <div class="d-flex justify-content-between align-items-center mb-3">
+        <div class="d-flex align-items-center gap-2">
+          <span class="p-2 rounded-3 bg-success bg-opacity-10 text-success d-inline-flex">
+            <i class="bi bi-check-circle-fill"></i>
+          </span>
+          <div>
+            <h6 class="fw-bold text-success mb-0">Free PM Selesai</h6>
+            <div class="text-muted" style="font-size: 0.78rem;">Unit yang telah menyelesaikan seluruh tahap PM hingga PM
+              3</div>
+          </div>
+        </div>
+        <span class="badge bg-success rounded-pill px-3 py-2" id="wPmDoneBadge">0</span>
+      </div>
+
+      <div class="table-responsive d-none d-md-block">
+        <table class="table table-saas align-middle mb-0">
+          <thead>
+            <tr>
+              <th class="w-sortable" onclick="toggleWarrantySort('pm','unit_cust')">Unit & Customer <i class="bi bi-arrow-down-up ms-1 small text-muted"></i></th>
+              <th class="w-sortable" onclick="toggleWarrantySort('pm','branch')">Cabang <i class="bi bi-arrow-down-up ms-1 small text-muted"></i></th>
+              <th class="w-sortable" onclick="toggleWarrantySort('pm','pm1')">PM 1 <i class="bi bi-arrow-down-up ms-1 small text-muted"></i></th>
+              <th class="w-sortable" onclick="toggleWarrantySort('pm','pm2')">PM 2 <i class="bi bi-arrow-down-up ms-1 small text-muted"></i></th>
+              <th class="w-sortable" onclick="toggleWarrantySort('pm','pm3')">PM 3 <i class="bi bi-arrow-down-up ms-1 small text-muted"></i></th>
+              <th class="text-end">Aksi</th>
+            </tr>
+          </thead>
+          <tbody id="wPmDoneTableBody"></tbody>
+        </table>
+      </div>
+      <div class="d-md-none d-flex flex-column gap-2" id="wPmDoneMobileList"></div>
+      <div class="d-flex justify-content-between align-items-center mt-3 pt-2 border-top" id="wPmDonePagination"></div>
+    </div>
+  </div>
+
+  <!-- ================= SUB-TAB 2: DATA UNIT ================= -->
+  <div id="wPaneUnit" class="saas-card p-3 p-md-4 d-none">
+    <div class="row g-2 mb-3 align-items-end">
+      <div class="col-12 col-md-5">
+        <label class="form-label small fw-bold text-muted mb-1">Cari Serial Number / Engine / Customer</label>
+        <div class="input-group input-group-sm">
+          <span class="input-group-text bg-light"><i class="bi bi-search"></i></span>
+          <input type="text" class="form-control" id="wFilterUnitSearch"
+            placeholder="Ketik SN, Engine No, Model, Customer..."
+            oninput="wState.unitPage=1; renderWarrantyUnitTable()">
+        </div>
+      </div>
+      <div class="col-8 col-md-4">
+        <label class="form-label small fw-bold text-muted mb-1">Model / Tipe Unit</label>
+        <select class="form-select form-select-sm" id="wFilterUnitType"
+          onchange="wState.unitPage=1; renderWarrantyUnitTable()">
+          <option value="">Semua Tipe Unit</option>
+        </select>
+      </div>
+      <div class="col-4 col-md-3 text-end">
+        <span class="text-muted small" id="wUnitResultInfo">0 data</span>
+      </div>
+    </div>
+
+    <!-- Desktop Table -->
+    <div class="table-responsive d-none d-md-block">
+      <table class="table table-saas align-middle mb-0">
+        <thead>
+          <tr>
+            <th class="w-sortable" onclick="toggleWarrantySort('unit','sn')">Tipe & Serial Number <i class="bi bi-arrow-down-up ms-1 small text-muted"></i></th>
+            <th class="w-sortable" onclick="toggleWarrantySort('unit','en')">Engine No <i class="bi bi-arrow-down-up ms-1 small text-muted"></i></th>
+            <th class="w-sortable" onclick="toggleWarrantySort('unit','cust')">Customer <i class="bi bi-arrow-down-up ms-1 small text-muted"></i></th>
+            <th class="w-sortable" onclick="toggleWarrantySort('unit','deliv')">Delivery <i class="bi bi-arrow-down-up ms-1 small text-muted"></i></th>
+            <th class="w-sortable" onclick="toggleWarrantySort('unit','pm1')">Jadwal PM 1 / 2 / 3 <i class="bi bi-arrow-down-up ms-1 small text-muted"></i></th>
+            <th class="text-end">Aksi</th>
+          </tr>
+        </thead>
+        <tbody id="wUnitTableBody"></tbody>
+      </table>
+    </div>
+
+    <!-- Mobile Cards -->
+    <div class="d-md-none d-flex flex-column gap-2" id="wUnitMobileList"></div>
+
+    <!-- Pagination -->
+    <div class="d-flex justify-content-between align-items-center mt-3 pt-2 border-top" id="wUnitPagination"></div>
+  </div>
+
+  <!-- ================= SUB-TAB 3: DATA CUSTOMER ================= -->
+  <div id="wPaneCustomer" class="saas-card p-3 p-md-4 d-none">
+    <div class="row g-2 mb-3 align-items-end">
+      <div class="col-12 col-md-5">
+        <label class="form-label small fw-bold text-muted mb-1">Cari Nama Customer / Kota / PIC</label>
+        <div class="input-group input-group-sm">
+          <span class="input-group-text bg-light"><i class="bi bi-search"></i></span>
+          <input type="text" class="form-control" id="wFilterCustSearch"
+            placeholder="Ketik nama PT/CV, kota, PIC, telepon..."
+            oninput="wState.custPage=1; renderWarrantyCustTable()">
+        </div>
+      </div>
+      <div class="col-8 col-md-4">
+        <label class="form-label small fw-bold text-muted mb-1">Group Customer</label>
+        <select class="form-select form-select-sm" id="wFilterCustGroup"
+          onchange="wState.custPage=1; renderWarrantyCustTable()">
+          <option value="">Semua Group</option>
+        </select>
+      </div>
+      <div class="col-4 col-md-3 text-end">
+        <span class="text-muted small" id="wCustResultInfo">0 data</span>
+      </div>
+    </div>
+
+    <!-- Desktop Table -->
+    <div class="table-responsive d-none d-md-block">
+      <table class="table table-saas align-middle mb-0">
+        <thead>
+          <tr>
+            <th class="w-sortable" onclick="toggleWarrantySort('cust','name')">Nama Customer <i class="bi bi-arrow-down-up ms-1 small text-muted"></i></th>
+            <th class="w-sortable" onclick="toggleWarrantySort('cust','branch')">Cabang & Alamat <i class="bi bi-arrow-down-up ms-1 small text-muted"></i></th>
+            <th class="w-sortable" onclick="toggleWarrantySort('cust','pic')">PIC & Kontak <i class="bi bi-arrow-down-up ms-1 small text-muted"></i></th>
+            <th class="w-sortable" onclick="toggleWarrantySort('cust','group')">Group <i class="bi bi-arrow-down-up ms-1 small text-muted"></i></th>
+            <th class="text-center w-sortable" onclick="toggleWarrantySort('cust','units')">Jml Unit <i class="bi bi-arrow-down-up ms-1 small text-muted"></i></th>
+            <th class="text-end">Aksi</th>
+          </tr>
+        </thead>
+        <tbody id="wCustTableBody"></tbody>
+      </table>
+    </div>
+
+    <!-- Mobile Cards -->
+    <div class="d-md-none d-flex flex-column gap-2" id="wCustMobileList"></div>
+
+    <!-- Pagination -->
+    <div class="d-flex justify-content-between align-items-center mt-3 pt-2 border-top" id="wCustPagination"></div>
+  </div>
+</div>
+
+<!-- ================= MODAL FORM PM ================= -->
+<div class="modal fade" id="modalWarrantyPm" tabindex="-1" aria-hidden="true">
+  <div class="modal-dialog modal-lg modal-dialog-centered modal-dialog-scrollable">
+    <div class="modal-content border-0 saas-card p-3 p-md-4 shadow-lg">
+      <div class="modal-header border-0 px-0 pt-0">
+        <div>
+          <h5 class="fw-bold mb-0" id="modalWarrantyPmTitle">Update Tracking Free PM</h5>
+          <p class="text-muted small mb-0">Catat Plan, Actual Date, HM, dan Nomor WO untuk PM 1 – PM 3</p>
+        </div>
+        <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+      </div>
+      <form id="formWarrantyPm" onsubmit="submitWarrantyPm(event)">
+        <input type="hidden" id="wPmId">
+        <div class="row g-3 mb-3">
+          <div class="col-12 col-md-4">
+            <label class="form-label small fw-bold text-muted">Customer</label>
+            <select class="form-select form-select-sm" id="wPmCustId" required></select>
+          </div>
+          <div class="col-12 col-md-3">
+            <label class="form-label small fw-bold text-muted">Serial Number (Unit SN)</label>
+            <input type="text" class="form-control form-control-sm" id="wPmUnitSn" list="wDatalistUnitSn" required>
+            <datalist id="wDatalistUnitSn"></datalist>
+          </div>
+          <div class="col-6 col-md-3">
+            <label class="form-label small fw-bold text-muted">Cabang</label>
+            <input type="text" class="form-control form-control-sm" id="wPmBranch" list="wDatalistBranch" required>
+            <datalist id="wDatalistBranch"></datalist>
+          </div>
+          <div class="col-6 col-md-2">
+            <label class="form-label small fw-bold text-muted">Tgl Delivery</label>
+            <input type="text" class="form-control form-control-sm bg-light text-muted fw-semibold" id="wPmDeliveryDate" value="-" readonly>
+          </div>
+        </div>
+
+        <!-- PM 1 -->
+        <div class="p-3 bg-light rounded-3 border mb-3">
+          <div class="fw-bold small text-primary mb-2"><i class="bi bi-1-circle-fill me-1"></i> Preventive Maintenance 1
+            (PM 1)</div>
+          <div class="row g-2">
+            <div class="col-6 col-md-3">
+              <label class="form-label small text-muted mb-1">Plan Date</label>
+              <input type="date" class="form-control form-control-sm" id="wPmPlan1">
+            </div>
+            <div class="col-6 col-md-3">
+              <label class="form-label small text-muted mb-1">Actual Date</label>
+              <input type="date" class="form-control form-control-sm" id="wPmActual1">
+            </div>
+            <div class="col-6 col-md-3">
+              <label class="form-label small text-muted mb-1">HM</label>
+              <input type="text" class="form-control form-control-sm" id="wPmHm1" placeholder="Contoh: 250">
+            </div>
+            <div class="col-6 col-md-3">
+              <label class="form-label small text-muted mb-1">Nomor WO</label>
+              <input type="text" class="form-control form-control-sm" id="wPmWo1" placeholder="FS...">
+            </div>
+          </div>
+        </div>
+
+        <!-- PM 2 -->
+        <div class="p-3 bg-light rounded-3 border mb-3">
+          <div class="fw-bold small text-primary mb-2"><i class="bi bi-2-circle-fill me-1"></i> Preventive Maintenance 2
+            (PM 2)</div>
+          <div class="row g-2">
+            <div class="col-6 col-md-3">
+              <label class="form-label small text-muted mb-1">Plan Date</label>
+              <input type="date" class="form-control form-control-sm" id="wPmPlan2">
+            </div>
+            <div class="col-6 col-md-3">
+              <label class="form-label small text-muted mb-1">Actual Date</label>
+              <input type="date" class="form-control form-control-sm" id="wPmActual2">
+            </div>
+            <div class="col-6 col-md-3">
+              <label class="form-label small text-muted mb-1">HM</label>
+              <input type="text" class="form-control form-control-sm" id="wPmHm2" placeholder="Contoh: 500">
+            </div>
+            <div class="col-6 col-md-3">
+              <label class="form-label small text-muted mb-1">Nomor WO</label>
+              <input type="text" class="form-control form-control-sm" id="wPmWo2" placeholder="FS...">
+            </div>
+          </div>
+        </div>
+
+        <!-- PM 3 -->
+        <div class="p-3 bg-light rounded-3 border mb-3">
+          <div class="fw-bold small text-primary mb-2"><i class="bi bi-3-circle-fill me-1"></i> Preventive Maintenance 3
+            (PM 3)</div>
+          <div class="row g-2">
+            <div class="col-6 col-md-3">
+              <label class="form-label small text-muted mb-1">Plan Date</label>
+              <input type="date" class="form-control form-control-sm" id="wPmPlan3">
+            </div>
+            <div class="col-6 col-md-3">
+              <label class="form-label small text-muted mb-1">Actual Date</label>
+              <input type="date" class="form-control form-control-sm" id="wPmActual3">
+            </div>
+            <div class="col-6 col-md-3">
+              <label class="form-label small text-muted mb-1">HM</label>
+              <input type="text" class="form-control form-control-sm" id="wPmHm3" placeholder="Contoh: 1000">
+            </div>
+            <div class="col-6 col-md-3">
+              <label class="form-label small text-muted mb-1">Nomor WO</label>
+              <input type="text" class="form-control form-control-sm" id="wPmWo3" placeholder="FS...">
+            </div>
+          </div>
+        </div>
+
+        <div class="d-flex justify-content-end gap-2">
+          <button type="button" class="btn btn-light border btn-sm px-3" data-bs-dismiss="modal">Batal</button>
+          <button type="submit" class="btn btn-primary btn-sm fw-bold px-4" id="btnSaveWarrantyPm">
+            <i class="bi bi-save me-1"></i> Simpan PM
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
+
+<!-- ================= MODAL FORM UNIT ================= -->
+<div class="modal fade" id="modalWarrantyUnit" tabindex="-1" aria-hidden="true">
+  <div class="modal-dialog modal-lg modal-dialog-centered">
+    <div class="modal-content border-0 saas-card p-3 p-md-4 shadow-lg">
+      <div class="modal-header border-0 px-0 pt-0">
+        <div>
+          <h5 class="fw-bold mb-0" id="modalWarrantyUnitTitle">Tambah / Edit Unit</h5>
+          <p class="text-muted small mb-0">Lengkapi detail unit, serial number, dan jadwal Free PM</p>
+        </div>
+        <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+      </div>
+      <form id="formWarrantyUnit" onsubmit="submitWarrantyUnit(event)">
+        <input type="hidden" id="wUnitId">
+        <div class="row g-3 mb-3">
+          <div class="col-12 col-md-6">
+            <label class="form-label small fw-bold text-muted">Customer</label>
+            <select class="form-select form-select-sm" id="wUnitCustId" onchange="autoFillUnitBranchFromCust()" required></select>
+          </div>
+          <div class="col-12 col-md-6">
+            <label class="form-label small fw-bold text-muted">Model / Tipe Unit</label>
+            <input type="text" class="form-control form-control-sm" id="wUnitType" placeholder="Contoh: 6155J / 3036E"
+              required>
+          </div>
+          <div class="col-12 col-md-6">
+            <label class="form-label small fw-bold text-muted">Serial Number (Unit SN)</label>
+            <input type="text" class="form-control form-control-sm" id="wUnitSn" required>
+          </div>
+          <div class="col-12 col-md-6">
+            <label class="form-label small fw-bold text-muted">Engine Number</label>
+            <input type="text" class="form-control form-control-sm" id="wUnitEn">
+          </div>
+          <div class="col-6 col-md-3">
+            <label class="form-label small fw-bold text-muted">Delivery Date</label>
+            <input type="date" class="form-control form-control-sm" id="wUnitDeliv" oninput="autoFillUnitPmDates()"
+              onchange="autoFillUnitPmDates()">
+          </div>
+          <div class="col-6 col-md-3">
+            <label class="form-label small fw-bold text-muted">Jadwal PM 1 <span class="text-primary fw-normal">(+1
+                bln)</span></label>
+            <input type="date" class="form-control form-control-sm" id="wUnitPm1">
+          </div>
+          <div class="col-6 col-md-3">
+            <label class="form-label small fw-bold text-muted">Jadwal PM 2 <span class="text-primary fw-normal">(+6
+                bln)</span></label>
+            <input type="date" class="form-control form-control-sm" id="wUnitPm2">
+          </div>
+          <div class="col-6 col-md-3">
+            <label class="form-label small fw-bold text-muted">Jadwal PM 3 <span class="text-primary fw-normal">(+12
+                bln)</span></label>
+            <input type="date" class="form-control form-control-sm" id="wUnitPm3">
+          </div>
+        </div>
+
+        <div id="wUnitAutoPmWrap" class="p-3 bg-light rounded-3 border mb-3">
+          <div class="form-check mb-2">
+            <input class="form-check-input" type="checkbox" id="wUnitAutoPm" checked>
+            <label class="form-check-label small fw-semibold" for="wUnitAutoPm">
+              Sekaligus buat data Tracking Free PM di tab <code>pm</code>
+            </label>
+          </div>
+          <div id="wUnitAutoPmBranchWrap">
+            <label class="form-label small text-muted mb-1">Cabang Penanggung Jawab PM</label>
+            <input type="text" class="form-control form-control-sm" id="wUnitBranch" list="wDatalistBranch"
+              placeholder="Contoh: Surabaya">
+          </div>
+        </div>
+
+        <div class="d-flex justify-content-end gap-2">
+          <button type="button" class="btn btn-light border btn-sm px-3" data-bs-dismiss="modal">Batal</button>
+          <button type="submit" class="btn btn-primary btn-sm fw-bold px-4" id="btnSaveWarrantyUnit">
+            <i class="bi bi-save me-1"></i> Simpan Unit
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
+
+<!-- ================= MODAL FORM CUSTOMER ================= -->
+<div class="modal fade" id="modalWarrantyCustomer" tabindex="-1" aria-hidden="true">
+  <div class="modal-dialog modal-dialog-centered">
+    <div class="modal-content border-0 saas-card p-3 p-md-4 shadow-lg">
+      <div class="modal-header border-0 px-0 pt-0">
+        <div>
+          <h5 class="fw-bold mb-0" id="modalWarrantyCustTitle">Tambah / Edit Customer</h5>
+          <p class="text-muted small mb-0">Data master customer Warranty & Free PM</p>
+        </div>
+        <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+      </div>
+      <form id="formWarrantyCustomer" onsubmit="submitWarrantyCustomer(event)">
+        <input type="hidden" id="wCustId">
+        <div class="row g-3 mb-3">
+          <div class="col-12">
+            <label class="form-label small fw-bold text-muted">Nama Customer</label>
+            <input type="text" class="form-control form-control-sm" id="wCustName" required>
+          </div>
+          <div class="col-12 col-md-6">
+            <label class="form-label small fw-bold text-muted">Cabang (cust_branch)</label>
+            <input type="text" class="form-control form-control-sm" id="wCustBranch" list="wDatalistBranch" placeholder="Contoh: Surabaya">
+          </div>
+          <div class="col-12 col-md-6">
+            <label class="form-label small fw-bold text-muted">Group</label>
+            <input type="text" class="form-control form-control-sm" id="wCustGroup" placeholder="Contoh: Sinarmas">
+          </div>
+          <div class="col-12">
+            <label class="form-label small fw-bold text-muted">Alamat (cust_address)</label>
+            <input type="text" class="form-control form-control-sm" id="wCustAddress" placeholder="Alamat lengkap customer">
+          </div>
+          <div class="col-12 col-md-6">
+            <label class="form-label small fw-bold text-muted">Nama PIC</label>
+            <input type="text" class="form-control form-control-sm" id="wCustPic">
+          </div>
+          <div class="col-12 col-md-6">
+            <label class="form-label small fw-bold text-muted">Email</label>
+            <input type="text" class="form-control form-control-sm" id="wCustEmail">
+          </div>
+        </div>
+        <div class="d-flex justify-content-end gap-2">
+          <button type="button" class="btn btn-light border btn-sm px-3" data-bs-dismiss="modal">Batal</button>
+          <button type="submit" class="btn btn-primary btn-sm fw-bold px-4" id="btnSaveWarrantyCust">
+            <i class="bi bi-save me-1"></i> Simpan Customer
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
+
+<!-- ================= MODAL KONFIRMASI HAPUS WARRANTY ================= -->
+<div class="modal fade" id="modalConfirmDeleteWarranty" tabindex="-1" aria-hidden="true">
+  <div class="modal-dialog modal-dialog-centered" style="max-width: 390px;">
+    <div class="modal-content border-0 saas-card p-3 p-md-4 shadow-lg">
+      <div class="modal-body p-0 text-center">
+        <div class="p-3 bg-danger bg-opacity-10 text-danger rounded-4 d-inline-flex mb-3">
+          <i class="bi bi-trash3-fill fs-3"></i>
+        </div>
+        <h5 class="fw-bold mb-1">Hapus Data Ini?</h5>
+        <p class="text-muted small mb-3" id="wDeleteConfirmDesc">Data yang dihapus tidak dapat dikembalikan.</p>
+        <div class="d-flex gap-2">
+          <button type="button" class="btn btn-light border fw-semibold flex-fill"
+            data-bs-dismiss="modal">Batal</button>
+          <button type="button" class="btn btn-danger fw-bold flex-fill" id="btnConfirmDeleteWarranty"
+            onclick="executeDeleteWarranty()">
+            Ya, Hapus
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<style>
+  .warranty-tab-btn {
+    background: transparent;
+    color: #475569;
+    border: none;
+    transition: all 0.15s ease;
+  }
+
+  .warranty-tab-btn:hover {
+    background: #f1f5f9;
+    color: #0f172a;
+  }
+
+  .warranty-tab-btn.active {
+    background: #2d5e30;
+    color: #ffffff;
+  }
+
+  .warranty-stage-btn {
+    background: #f8fafc;
+    color: #475569;
+    border: 1px solid #e2e8f0;
+    transition: all 0.15s ease;
+  }
+
+  .warranty-stage-btn:hover {
+    background: #e2e8f0;
+    color: #0f172a;
+  }
+
+  .warranty-stage-btn.active {
+    background: #0f172a;
+    color: #ffffff;
+    border-color: #0f172a;
+  }
+
+  .warranty-bucket-btn {
+    background: transparent;
+    color: #475569;
+    border: none;
+    transition: all 0.15s ease;
+  }
+
+  .warranty-bucket-btn:hover {
+    background: #f1f5f9;
+    color: #0f172a;
+  }
+
+  .warranty-bucket-btn.active-missed {
+    background: #dc2626;
+    color: #ffffff;
+  }
+
+  .warranty-bucket-btn.active-upcoming {
+    background: #2563eb;
+    color: #ffffff;
+  }
+
+  .warranty-mini-stat {
+    transition: transform 0.12s ease, box-shadow 0.12s ease;
+  }
+
+  .warranty-mini-stat:hover {
+    transform: translateY(-1px);
+    box-shadow: 0 4px 10px rgba(15, 23, 42, 0.06);
+  }
+
+  .w-sortable {
+    cursor: pointer;
+    user-select: none;
+    white-space: nowrap;
+  }
+
+  .w-sortable:hover {
+    color: #0f172a;
+    background-color: #f1f5f9;
+  }
+</style>
+
+<script>
+  var globalWarrantyData = { customers: [], units: [], pms: [], allCabang: [] };
+  var wState = {
+    loaded: false,
+    activeTab: 'pm',
+    pmStageTab: 'all_active',
+    pmBucketTab: 'missed',
+    missedSummaryMode: 'summary',
+    upcomingSummaryMode: 'summary',
+    onTimeMode: 'summary',
+    pmMissedPage: 1,
+    pmUpcomingPage: 1,
+    pmDonePage: 1,
+    unitPage: 1,
+    custPage: 1,
+    pageSize: 20,
+    pmSort: { key: '', dir: 'asc' },
+    unitSort: { key: '', dir: 'asc' },
+    custSort: { key: '', dir: 'asc' },
+    deleteTarget: null
+  };
+
+  function isWarrantyAdmin() {
+    return typeof currentUser !== 'undefined' && currentUser && currentUser.role === 'admin';
+  }
+
+  function formatCustNameUpper(name, fallbackId) {
+    var base = name ? String(name) : (fallbackId !== undefined && fallbackId !== '' ? 'Customer #' + fallbackId : '-');
+    return base.toUpperCase();
+  }
+
+  function toggleWarrantySort(kind, key) {
+    var sortKey = kind === 'unit' ? 'unitSort' : (kind === 'cust' ? 'custSort' : 'pmSort');
+    if (wState[sortKey].key === key) {
+      wState[sortKey].dir = wState[sortKey].dir === 'asc' ? 'desc' : 'asc';
+    } else {
+      wState[sortKey].key = key;
+      wState[sortKey].dir = 'asc';
+    }
+    if (kind === 'unit') { wState.unitPage = 1; renderWarrantyUnitTable(); }
+    else if (kind === 'cust') { wState.custPage = 1; renderWarrantyCustTable(); }
+    else { resetPmSubPages(); renderWarrantyPmTable(); }
+  }
+
+  function sortWarrantyList(list, sortObj, getterFn) {
+    if (!sortObj || !sortObj.key) return list;
+    var dir = sortObj.dir === 'desc' ? -1 : 1;
+    return list.slice().sort(function (a, b) {
+      var va = getterFn(a, sortObj.key);
+      var vb = getterFn(b, sortObj.key);
+      if (typeof va === 'number' && typeof vb === 'number') return (va - vb) * dir;
+      return String(va || '').localeCompare(String(vb || ''), 'id') * dir;
+    });
+  }
+
+  function escWarrantyHtml(str) {
+    return String(str === undefined || str === null ? '' : str)
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;')
+      .replace(/'/g, '&#39;');
+  }
+
+  function formatWarrantyDate(val) {
+    if (!val || val === '0000-00-00') return '-';
+    var parts = String(val).trim().substring(0, 10).split('-');
+    if (parts.length !== 3) return val;
+    return parts[2] + '-' + parts[1] + '-' + parts[0];
+  }
+
+  function getWarrantyCustomerMap() {
+    var map = {};
+    (globalWarrantyData.customers || []).forEach(function (c) {
+      map[String(c.custId)] = c;
+    });
+    return map;
+  }
+
+  function getWarrantyUnitMap() {
+    var map = {};
+    (globalWarrantyData.units || []).forEach(function (u) {
+      if (u.unitSn) map[String(u.unitSn).trim().toUpperCase()] = u;
+    });
+    return map;
+  }
+
+  function switchWarrantyTab(tab) {
+    wState.activeTab = tab || 'pm';
+
+    document.getElementById('wPanePm').classList.toggle('d-none', wState.activeTab !== 'pm');
+    document.getElementById('wPaneUnit').classList.toggle('d-none', wState.activeTab !== 'unit');
+    document.getElementById('wPaneCustomer').classList.toggle('d-none', wState.activeTab !== 'customer');
+
+    document.getElementById('wTabBtnPm').classList.toggle('active', wState.activeTab === 'pm');
+    document.getElementById('wTabBtnUnit').classList.toggle('active', wState.activeTab === 'unit');
+    document.getElementById('wTabBtnCustomer').classList.toggle('active', wState.activeTab === 'customer');
+
+    var addBtn = document.getElementById('btnWarrantyAdd');
+    var addLabel = document.getElementById('btnLabelWarrantyAdd');
+    if (addBtn) {
+      addBtn.classList.toggle('d-none', wState.activeTab === 'pm');
+    }
+    if (addLabel) {
+      if (wState.activeTab === 'unit') addLabel.innerText = 'Tambah Unit';
+      else if (wState.activeTab === 'customer') addLabel.innerText = 'Tambah Customer';
+    }
+
+    if (wState.activeTab === 'pm') renderWarrantyPmTable();
+    else if (wState.activeTab === 'unit') renderWarrantyUnitTable();
+    else renderWarrantyCustTable();
+  }
+
+  function loadWarrantyModule(forceRefresh) {
+    if (wState.loaded && !forceRefresh) {
+      renderWarrantySummaryAndFilters();
+      switchWarrantyTab(wState.activeTab);
+      return;
+    }
+
+    var btnRef = document.getElementById('btnRefreshWarranty');
+    if (btnRef) {
+      btnRef.disabled = true;
+      btnRef.innerHTML = '<span class="spinner-border spinner-border-sm me-1"></span> Memuat...';
+    }
+
+    google.script.run
+      .withSuccessHandler(function (res) {
+        if (btnRef) {
+          btnRef.disabled = false;
+          btnRef.innerHTML = '<i class="bi bi-arrow-clockwise me-1"></i> Refresh';
+        }
+        globalWarrantyData = res || { customers: [], units: [], pms: [], allCabang: [] };
+        wState.loaded = true;
+        renderWarrantySummaryAndFilters();
+        switchWarrantyTab(wState.activeTab);
+      })
+      .withFailureHandler(function (err) {
+        if (btnRef) {
+          btnRef.disabled = false;
+          btnRef.innerHTML = '<i class="bi bi-arrow-clockwise me-1"></i> Refresh';
+        }
+        alert('Gagal memuat data Warranty: ' + (err && err.message ? err.message : err));
+      })
+      .getWarrantyData();
+  }
+
+  function renderWarrantySummaryAndFilters() {
+    var custs = globalWarrantyData.customers || [];
+    var units = globalWarrantyData.units || [];
+    var pms = globalWarrantyData.pms || [];
+
+    document.getElementById('wCountBadgePm').innerText = pms.length;
+    document.getElementById('wCountBadgeUnit').innerText = units.length;
+    document.getElementById('wCountBadgeCust').innerText = custs.length;
+
+    var doneCount = 0;
+    pms.forEach(function (p) {
+      if (getActivePmStage(p) === 'done') doneCount++;
+    });
+    var pendingCount = Math.max(0, pms.length - doneCount);
+    var pct = pms.length > 0 ? Math.round((doneCount / pms.length) * 100) : 0;
+
+    document.getElementById('wStatTotalUnit').innerText = units.length.toLocaleString('id-ID');
+    document.getElementById('wStatTotalCustInfo').innerText = custs.length.toLocaleString('id-ID') + ' Customer terdaftar';
+    document.getElementById('wStatPmDone').innerText = doneCount.toLocaleString('id-ID');
+    document.getElementById('wStatPmDonePct').innerText = pct + '% dari ' + pms.length.toLocaleString('id-ID') + ' tracking PM';
+    document.getElementById('wStatPmPending').innerText = pendingCount.toLocaleString('id-ID');
+
+    // Branch filter (gabung allCabang + data lama secara case-insensitive) & datalist resmi (allCabang)
+    var branchMap = {};
+    var officialBranches = [];
+    (globalWarrantyData.allCabang || []).forEach(function (b) {
+      var clean = String(b || '').trim();
+      if (!clean) return;
+      officialBranches.push(clean);
+      branchMap[clean.toLowerCase()] = clean;
+    });
+    pms.forEach(function (p) {
+      var clean = String(p.userBranch || '').trim();
+      if (!clean) return;
+      var k = clean.toLowerCase();
+      if (!branchMap[k]) branchMap[k] = clean;
+    });
+    custs.forEach(function (c) {
+      var clean = String(c.custBranch || '').trim();
+      if (!clean) return;
+      var k = clean.toLowerCase();
+      if (!branchMap[k]) branchMap[k] = clean;
+    });
+    var branches = Object.keys(branchMap).map(function (k) { return branchMap[k]; }).sort(function (a, b) {
+      return a.localeCompare(b);
+    });
+
+    var selBranch = document.getElementById('wFilterPmBranch');
+    var prevBranch = selBranch.value;
+    selBranch.innerHTML = '<option value="">Semua Cabang</option>' +
+      branches.map(function (b) { return '<option value="' + escWarrantyHtml(b) + '">' + escWarrantyHtml(b) + '</option>'; }).join('');
+    if (prevBranch) selBranch.value = prevBranch;
+
+    var dlBranch = document.getElementById('wDatalistBranch');
+    if (dlBranch) {
+      var dlSource = officialBranches.length > 0 ? officialBranches : branches;
+      dlBranch.innerHTML = dlSource.map(function (b) { return '<option value="' + escWarrantyHtml(b) + '">'; }).join('');
+    }
+
+    // Unit Type filter
+    var typeSet = {};
+    units.forEach(function (u) { if (u.unitType) typeSet[u.unitType] = true; });
+    var types = Object.keys(typeSet).sort();
+    var selType = document.getElementById('wFilterUnitType');
+    var prevType = selType.value;
+    selType.innerHTML = '<option value="">Semua Tipe Unit</option>' +
+      types.map(function (t) { return '<option value="' + escWarrantyHtml(t) + '">' + escWarrantyHtml(t) + '</option>'; }).join('');
+    if (prevType) selType.value = prevType;
+
+    // Customer Group filter
+    var groupSet = {};
+    custs.forEach(function (c) { if (c.custGroup) groupSet[c.custGroup] = true; });
+    var groups = Object.keys(groupSet).sort();
+    var selGroup = document.getElementById('wFilterCustGroup');
+    var prevGroup = selGroup.value;
+    selGroup.innerHTML = '<option value="">Semua Group</option>' +
+      groups.map(function (g) { return '<option value="' + escWarrantyHtml(g) + '">' + escWarrantyHtml(g) + '</option>'; }).join('');
+    if (prevGroup) selGroup.value = prevGroup;
+
+    // Customer select options for PM & Unit modals
+    buildWarrantyCustomerSelectOptions('wPmCustId', '');
+    buildWarrantyCustomerSelectOptions('wUnitCustId', '');
+
+    // Unit SN datalist
+    var dlSn = document.getElementById('wDatalistUnitSn');
+    if (dlSn) {
+      dlSn.innerHTML = units.map(function (u) {
+        return '<option value="' + escWarrantyHtml(u.unitSn) + '">' + escWarrantyHtml(u.unitType) + '</option>';
+      }).join('');
+    }
+  }
+
+  function buildWarrantyCustomerSelectOptions(selectId, selectedCustId) {
+    var sel = document.getElementById(selectId);
+    if (!sel) return;
+    var custs = (globalWarrantyData.customers || []).slice().sort(function (a, b) {
+      return String(a.custName).localeCompare(String(b.custName));
+    });
+    var isNonAdmin = (typeof currentUser !== 'undefined' && currentUser && currentUser.role !== 'admin' && currentUser.cabang);
+    var userBranchLower = isNonAdmin ? String(currentUser.cabang).trim().toLowerCase() : '';
+    var filtered = isNonAdmin
+      ? custs.filter(function (c) {
+          return String(c.custBranch || '').trim().toLowerCase() === userBranchLower ||
+            (selectedCustId && String(c.custId) === String(selectedCustId));
+        })
+      : custs;
+
+    sel.innerHTML = '<option value="">-- Pilih Customer --</option>' +
+      filtered.map(function (c) {
+        var bInfo = c.custBranch || c.custAddress;
+        return '<option value="' + escWarrantyHtml(c.custId) + '">' + escWarrantyHtml(formatCustNameUpper(c.custName, c.custId)) + (bInfo ? ' (' + escWarrantyHtml(bInfo) + ')' : '') + '</option>';
+      }).join('');
+  }
+
+  function renderWarrantyPagination(containerId, totalItems, currentPage, onPageFnName) {
+    var el = document.getElementById(containerId);
+    if (!el) return;
+    var totalPages = Math.max(1, Math.ceil(totalItems / wState.pageSize));
+    if (totalItems === 0) {
+      el.innerHTML = '';
+      return;
+    }
+    var startIdx = (currentPage - 1) * wState.pageSize + 1;
+    var endIdx = Math.min(totalItems, currentPage * wState.pageSize);
+    el.innerHTML =
+      '<div class="small text-muted">Menampilkan <strong>' + startIdx + '–' + endIdx + '</strong> dari <strong>' + totalItems + '</strong> data</div>' +
+      '<div class="btn-group btn-group-sm">' +
+      '<button type="button" class="btn btn-light border" ' + (currentPage <= 1 ? 'disabled' : '') + ' onclick="' + onPageFnName + '(' + (currentPage - 1) + ')"><i class="bi bi-chevron-left"></i></button>' +
+      '<span class="btn btn-light border disabled fw-semibold">Hal ' + currentPage + ' / ' + totalPages + '</span>' +
+      '<button type="button" class="btn btn-light border" ' + (currentPage >= totalPages ? 'disabled' : '') + ' onclick="' + onPageFnName + '(' + (currentPage + 1) + ')"><i class="bi bi-chevron-right"></i></button>' +
+      '</div>';
+  }
+
+  function resetPmSubPages() {
+    wState.pmMissedPage = 1;
+    wState.pmUpcomingPage = 1;
+    wState.pmDonePage = 1;
+  }
+
+  function setPmMissedPage(p) { wState.pmMissedPage = p; renderWarrantyPmTable(); }
+  function setPmUpcomingPage(p) { wState.pmUpcomingPage = p; renderWarrantyPmTable(); }
+  function setPmDonePage(p) { wState.pmDonePage = p; renderWarrantyPmTable(); }
+  function setUnitPage(p) { wState.unitPage = p; renderWarrantyUnitTable(); }
+  function setCustPage(p) { wState.custPage = p; renderWarrantyCustTable(); }
+
+  function switchPmStageTab(stageTab) {
+    wState.pmStageTab = stageTab || 'all_active';
+    resetPmSubPages();
+    document.getElementById('wStageBtnAll').classList.toggle('active', wState.pmStageTab === 'all_active');
+    document.getElementById('wStageBtn1').classList.toggle('active', wState.pmStageTab === 'pm1');
+    document.getElementById('wStageBtn2').classList.toggle('active', wState.pmStageTab === 'pm2');
+    document.getElementById('wStageBtn3').classList.toggle('active', wState.pmStageTab === 'pm3');
+    document.getElementById('wStageBtnDone').classList.toggle('active', wState.pmStageTab === 'done');
+    renderWarrantyPmTable();
+  }
+
+  function switchPmBucketTab(bucket) {
+    wState.pmBucketTab = bucket === 'upcoming' ? 'upcoming' : 'missed';
+    var btnMissed = document.getElementById('wBucketBtnMissed');
+    var btnUpcoming = document.getElementById('wBucketBtnUpcoming');
+    if (btnMissed) btnMissed.classList.toggle('active-missed', wState.pmBucketTab === 'missed');
+    if (btnUpcoming) btnUpcoming.classList.toggle('active-upcoming', wState.pmBucketTab === 'upcoming');
+    var isDoneTab = wState.pmStageTab === 'done';
+    document.getElementById('wPmMissedSection').classList.toggle('d-none', isDoneTab || wState.pmBucketTab !== 'missed');
+    document.getElementById('wPmUpcomingSection').classList.toggle('d-none', isDoneTab || wState.pmBucketTab !== 'upcoming');
+  }
+
+  function jumpToPmFilter(stageTab, bucketTab) {
+    if (wState.activeTab !== 'pm') {
+      switchWarrantyTab('pm');
+    }
+    wState.pmBucketTab = bucketTab === 'upcoming' ? 'upcoming' : 'missed';
+    var btnMissed = document.getElementById('wBucketBtnMissed');
+    var btnUpcoming = document.getElementById('wBucketBtnUpcoming');
+    if (btnMissed) btnMissed.classList.toggle('active-missed', wState.pmBucketTab === 'missed');
+    if (btnUpcoming) btnUpcoming.classList.toggle('active-upcoming', wState.pmBucketTab === 'upcoming');
+    switchPmStageTab(stageTab || 'all_active');
+    var pane = document.getElementById('wPanePm');
+    if (pane) pane.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  }
+
+  function getMonthPickerVal(pickerId) {
+    var picker = document.getElementById(pickerId);
+    if (picker && !picker.value) {
+      var d = new Date();
+      picker.value = d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0');
+    }
+    return picker ? picker.value : '';
+  }
+
+  function getOnTimeSelectedMonth() {
+    return getMonthPickerVal('wOnTimeMonthPicker');
+  }
+
+  function switchBucketSummaryMode(bucket, mode) {
+    var isMonthly = mode === 'monthly';
+    if (bucket === 'missed') {
+      wState.missedSummaryMode = isMonthly ? 'monthly' : 'summary';
+      document.getElementById('wMissedModeSummary').className = !isMonthly ? 'btn btn-danger fw-semibold py-0 px-2' : 'btn btn-light border fw-semibold py-0 px-2';
+      document.getElementById('wMissedModeMonthly').className = isMonthly ? 'btn btn-danger fw-semibold py-0 px-2' : 'btn btn-light border fw-semibold py-0 px-2';
+      var mp = document.getElementById('wMissedMonthPicker');
+      if (mp) { mp.classList.toggle('d-none', !isMonthly); if (!mp.value) getMonthPickerVal('wMissedMonthPicker'); }
+    } else {
+      wState.upcomingSummaryMode = isMonthly ? 'monthly' : 'summary';
+      document.getElementById('wUpcomingModeSummary').className = !isMonthly ? 'btn btn-primary fw-semibold py-0 px-2' : 'btn btn-light border fw-semibold py-0 px-2';
+      document.getElementById('wUpcomingModeMonthly').className = isMonthly ? 'btn btn-primary fw-semibold py-0 px-2' : 'btn btn-light border fw-semibold py-0 px-2';
+      var up = document.getElementById('wUpcomingMonthPicker');
+      if (up) { up.classList.toggle('d-none', !isMonthly); if (!up.value) getMonthPickerVal('wUpcomingMonthPicker'); }
+    }
+    renderWarrantyPmTable();
+  }
+
+  function switchOnTimeMode(mode) {
+    wState.onTimeMode = mode === 'monthly' ? 'monthly' : 'summary';
+    var btnSum = document.getElementById('wOnTimeModeSummary');
+    var btnMon = document.getElementById('wOnTimeModeMonthly');
+    var picker = document.getElementById('wOnTimeMonthPicker');
+    if (btnSum) btnSum.className = wState.onTimeMode === 'summary' ? 'btn btn-success fw-semibold' : 'btn btn-light border fw-semibold';
+    if (btnMon) btnMon.className = wState.onTimeMode === 'monthly' ? 'btn btn-success fw-semibold' : 'btn btn-light border fw-semibold';
+    if (picker) {
+      picker.classList.toggle('d-none', wState.onTimeMode !== 'monthly');
+      if (!picker.value) getOnTimeSelectedMonth();
+    }
+    renderWarrantyPmTable();
+  }
+
+  // Aturan bertahap + loncat jika data lama ada yang terlewat
+  function getActivePmStage(p) {
+    if (p.pmActual3) return 'done';
+    if (p.pmActual2) return 3;
+    if (p.pmActual1) return 2;
+    return 1;
+  }
+
+  function getWarrantyTodayStr() {
+    var d = new Date();
+    return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+  }
+
+  function diffWarrantyDays(dateStrA, dateStrB) {
+    var a = new Date(dateStrA + 'T00:00:00');
+    var b = new Date(dateStrB + 'T00:00:00');
+    return Math.round((a.getTime() - b.getTime()) / (1000 * 60 * 60 * 24));
+  }
+
+  function renderPmBadgeCell(plan, actual, hm, wo) {
+    if (actual) {
+      return '<div class="d-inline-flex flex-column gap-1">' +
+        '<span class="badge bg-success bg-opacity-10 text-success border border-success border-opacity-25 text-start">' +
+        '<i class="bi bi-check-circle-fill me-1"></i>' + formatWarrantyDate(actual) + '</span>' +
+        '<span class="text-muted" style="font-size: 0.72rem;">' +
+        (wo ? 'WO: ' + escWarrantyHtml(wo) : '') + (hm ? (wo ? ' | ' : '') + 'HM: ' + escWarrantyHtml(hm) : '') +
+        '</span></div>';
+    }
+    if (plan) {
+      return '<span class="badge bg-warning bg-opacity-10 text-dark border border-warning border-opacity-50">' +
+        '<i class="bi bi-calendar-event me-1 text-warning"></i>Plan: ' + formatWarrantyDate(plan) + '</span>';
+    }
+    return '<span class="badge bg-light text-muted border">Belum Ada</span>';
+  }
+
+  function getEffectivePmBranch(p, custMap) {
+    var cust = custMap[String(p.custId)] || {};
+    return String(cust.custBranch || p.userBranch || '').trim();
+  }
+
+  function renderWarrantyPmTable() {
+    var custMap = getWarrantyCustomerMap();
+    var unitMap = getWarrantyUnitMap();
+    var q = (document.getElementById('wFilterPmSearch').value || '').trim().toLowerCase();
+    var branch = (document.getElementById('wFilterPmBranch').value || '').trim().toLowerCase();
+    var todayStr = getWarrantyTodayStr();
+
+    var baseFiltered = (globalWarrantyData.pms || []).filter(function (p) {
+      var cust = custMap[String(p.custId)] || {};
+      var unit = unitMap[String(p.unitSn || '').toUpperCase()] || {};
+      var effBranch = getEffectivePmBranch(p, custMap);
+      if (branch && effBranch.toLowerCase() !== branch) return false;
+      if (q) {
+        var hay = [p.unitSn, unit.unitType, cust.custName, effBranch, p.pmWo1, p.pmWo2, p.pmWo3].join(' ').toLowerCase();
+        if (hay.indexOf(q) === -1) return false;
+      }
+      return true;
+    });
+
+    var cntAll = 0, cnt1 = 0, cnt2 = 0, cnt3 = 0, cntDone = 0;
+    var mByStage = { 1: 0, 2: 0, 3: 0 };
+    var uByStage = { 1: 0, 2: 0, 3: 0 };
+    var mByStageMonth = { 1: 0, 2: 0, 3: 0 };
+    var uByStageMonth = { 1: 0, 2: 0, 3: 0 };
+    var missedMonth = getMonthPickerVal('wMissedMonthPicker');
+    var upcomingMonth = getMonthPickerVal('wUpcomingMonthPicker');
+    var soonMonthCount = 0, noPlanMonthCount = 0;
+    var onTimeStats = {
+      1: { onTime: 0, total: 0 },
+      2: { onTime: 0, total: 0 },
+      3: { onTime: 0, total: 0 }
+    };
+    var selectedMonth = getOnTimeSelectedMonth();
+    var monthlyStats = {
+      1: { done: 0, onTime: 0, total: 0 },
+      2: { done: 0, onTime: 0, total: 0 },
+      3: { done: 0, onTime: 0, total: 0 }
+    };
+    var soonCount = 0, noPlanCount = 0;
+    var missedList = [];
+    var upcomingList = [];
+    var doneList = [];
+
+    baseFiltered.forEach(function (p) {
+      [1, 2, 3].forEach(function (idx) {
+        var planVal = idx === 1 ? p.pmPlan1 : (idx === 2 ? p.pmPlan2 : p.pmPlan3);
+        var actVal = idx === 1 ? p.pmActual1 : (idx === 2 ? p.pmActual2 : p.pmActual3);
+        if (actVal && planVal) {
+          onTimeStats[idx].total++;
+          if (actVal <= planVal) onTimeStats[idx].onTime++;
+        }
+        if (selectedMonth && planVal && planVal.indexOf(selectedMonth) === 0) {
+          monthlyStats[idx].total++;
+          if (actVal) {
+            monthlyStats[idx].done++;
+            if (actVal <= planVal) monthlyStats[idx].onTime++;
+          }
+        }
+      });
+
+      var stage = getActivePmStage(p);
+      if (stage === 'done') {
+        cntDone++;
+        if (wState.pmStageTab === 'done') doneList.push(p);
+        return;
+      }
+      cntAll++;
+      if (stage === 1) cnt1++;
+      else if (stage === 2) cnt2++;
+      else if (stage === 3) cnt3++;
+
+      var planDate = stage === 1 ? p.pmPlan1 : (stage === 2 ? p.pmPlan2 : p.pmPlan3);
+      var isMissed = !!(planDate && planDate < todayStr);
+      if (isMissed) {
+        mByStage[stage]++;
+        if (missedMonth && planDate.indexOf(missedMonth) === 0) mByStageMonth[stage]++;
+      } else {
+        uByStage[stage]++;
+        if (!planDate) noPlanCount++;
+        else if (diffWarrantyDays(planDate, todayStr) <= 14) soonCount++;
+        if (upcomingMonth && planDate && planDate.indexOf(upcomingMonth) === 0) {
+          uByStageMonth[stage]++;
+          if (diffWarrantyDays(planDate, todayStr) <= 14) soonMonthCount++;
+        }
+      }
+
+      var matchTab = (wState.pmStageTab === 'all_active') ||
+        (wState.pmStageTab === 'pm1' && stage === 1) ||
+        (wState.pmStageTab === 'pm2' && stage === 2) ||
+        (wState.pmStageTab === 'pm3' && stage === 3);
+
+      if (!matchTab) return;
+
+      var entry = { pm: p, stage: stage, planDate: planDate || '' };
+
+      if (isMissed) {
+        entry.daysDiff = diffWarrantyDays(todayStr, planDate);
+        missedList.push(entry);
+      } else {
+        entry.daysDiff = planDate ? diffWarrantyDays(planDate, todayStr) : 999999;
+        upcomingList.push(entry);
+      }
+    });
+
+    var totalMissedAll = mByStage[1] + mByStage[2] + mByStage[3];
+    var totalUpcomingAll = uByStage[1] + uByStage[2] + uByStage[3];
+
+    if (branch || q) {
+      var uniqUnitSn = {};
+      var uniqCustId = {};
+      baseFiltered.forEach(function (p) {
+        if (p.unitSn) uniqUnitSn[String(p.unitSn).trim().toUpperCase()] = true;
+        if (p.custId !== undefined && p.custId !== '') uniqCustId[String(p.custId)] = true;
+      });
+      var filteredUnitCount = Object.keys(uniqUnitSn).length || baseFiltered.length;
+      var filteredCustCount = Object.keys(uniqCustId).length;
+      var branchLabel = document.getElementById('wFilterPmBranch').value;
+      document.getElementById('wStatTotalUnit').innerText = filteredUnitCount.toLocaleString('id-ID');
+      document.getElementById('wStatTotalCustInfo').innerText = filteredCustCount.toLocaleString('id-ID') + ' Customer' + (branchLabel ? ' (' + branchLabel + ')' : '');
+    } else {
+      document.getElementById('wStatTotalUnit').innerText = (globalWarrantyData.units || []).length.toLocaleString('id-ID');
+      document.getElementById('wStatTotalCustInfo').innerText = (globalWarrantyData.customers || []).length.toLocaleString('id-ID') + ' Customer terdaftar';
+    }
+
+    var donePctFiltered = baseFiltered.length > 0 ? Math.round((cntDone / baseFiltered.length) * 100) : 0;
+    document.getElementById('wStatPmDone').innerText = cntDone.toLocaleString('id-ID');
+    document.getElementById('wStatPmDonePct').innerText = donePctFiltered + '% dari ' + baseFiltered.length.toLocaleString('id-ID') + ' tracking PM';
+
+    document.getElementById('wStatPmPending').innerText = cntAll.toLocaleString('id-ID');
+    document.getElementById('wStatPmPendingSub').innerText = totalMissedAll.toLocaleString('id-ID') + ' Missed • ' + totalUpcomingAll.toLocaleString('id-ID') + ' Upcoming';
+
+    var activeM = wState.missedSummaryMode === 'monthly' ? mByStageMonth : mByStage;
+    var activeMTotal = activeM[1] + activeM[2] + activeM[3];
+    document.getElementById('wSumMissedTotal').innerText = activeMTotal.toLocaleString('id-ID') + ' Total';
+    [1, 2, 3].forEach(function (idx) {
+      var val = activeM[idx];
+      var pct = activeMTotal > 0 ? Math.round((val / activeMTotal) * 100) : 0;
+      document.getElementById('wSumMissed' + idx).innerText = val.toLocaleString('id-ID');
+      document.getElementById('wSumMissedPct' + idx).innerText = pct + '%';
+    });
+
+    var activeU = wState.upcomingSummaryMode === 'monthly' ? uByStageMonth : uByStage;
+    var activeUTotal = activeU[1] + activeU[2] + activeU[3];
+    document.getElementById('wSumUpcomingTotal').innerText = activeUTotal.toLocaleString('id-ID') + ' Total';
+    [1, 2, 3].forEach(function (idx) {
+      var val = activeU[idx];
+      var pct = activeUTotal > 0 ? Math.round((val / activeUTotal) * 100) : 0;
+      document.getElementById('wSumUpcoming' + idx).innerText = val.toLocaleString('id-ID');
+      document.getElementById('wSumUpcomingPct' + idx).innerText = pct + '%';
+    });
+
+    var subTitleEl = document.getElementById('wOnTimeSubtitle');
+    if (wState.onTimeMode === 'monthly') {
+      var monthLabel = (typeof formatBulanTahun === 'function') ? formatBulanTahun(selectedMonth) : selectedMonth;
+      if (subTitleEl) subTitleEl.innerText = 'Target Plan Date bulan ' + monthLabel + ' — progres dikerjakan & tepat waktu (Actual ≤ Plan)';
+      [1, 2, 3].forEach(function (idx) {
+        var ms = monthlyStats[idx];
+        var pctEl = document.getElementById('wOnTimePct' + idx);
+        var barEl = document.getElementById('wOnTimeBar' + idx);
+        var subEl = document.getElementById('wOnTimeSub' + idx);
+        if (ms.total === 0) {
+          if (pctEl) { pctEl.innerText = '0%'; pctEl.className = 'fw-bold text-muted'; }
+          if (barEl) { barEl.style.width = '0%'; barEl.className = 'progress-bar bg-secondary'; }
+          if (subEl) { subEl.innerText = '0 / 0 — Belum ada jadwal bulan ini'; }
+          return;
+        }
+        var pct = Math.round((ms.done / ms.total) * 100);
+        var colorClass = pct >= 80 ? 'success' : (pct >= 60 ? 'primary' : (pct >= 40 ? 'warning' : 'danger'));
+        if (pctEl) { pctEl.innerText = pct + '%'; pctEl.className = 'fw-bold text-' + colorClass; }
+        if (barEl) { barEl.style.width = pct + '%'; barEl.className = 'progress-bar bg-' + colorClass; }
+        if (subEl) { subEl.innerText = ms.done.toLocaleString('id-ID') + ' / ' + ms.total.toLocaleString('id-ID') + ' dikerjakan (' + ms.onTime.toLocaleString('id-ID') + ' tepat waktu)'; }
+      });
+    } else {
+      if (subTitleEl) subTitleEl.innerText = 'Dihitung dari unit yang sudah dikerjakan & memiliki Plan Date (Actual ≤ Plan)';
+      [1, 2, 3].forEach(function (idx) {
+        var st = onTimeStats[idx];
+        var pct = st.total > 0 ? Math.round((st.onTime / st.total) * 100) : 0;
+        var colorClass = pct >= 80 ? 'success' : (pct >= 60 ? 'primary' : (pct >= 40 ? 'warning' : 'danger'));
+        var pctEl = document.getElementById('wOnTimePct' + idx);
+        var barEl = document.getElementById('wOnTimeBar' + idx);
+        var subEl = document.getElementById('wOnTimeSub' + idx);
+        if (pctEl) {
+          pctEl.innerText = pct + '%';
+          pctEl.className = 'fw-bold text-' + colorClass;
+        }
+        if (barEl) {
+          barEl.style.width = pct + '%';
+          barEl.className = 'progress-bar bg-' + colorClass;
+        }
+        if (subEl) {
+          subEl.innerText = st.onTime.toLocaleString('id-ID') + ' / ' + st.total.toLocaleString('id-ID') + ' unit tepat waktu';
+        }
+      });
+    }
+
+    document.getElementById('wStageCountAll').innerText = cntAll;
+    document.getElementById('wStageCount1').innerText = cnt1;
+    document.getElementById('wStageCount2').innerText = cnt2;
+    document.getElementById('wStageCount3').innerText = cnt3;
+    document.getElementById('wStageCountDone').innerText = cntDone;
+
+    var isDoneTab = wState.pmStageTab === 'done';
+    document.getElementById('wPmBucketTabs').classList.toggle('d-none', isDoneTab);
+    document.getElementById('wPmMissedSection').classList.toggle('d-none', isDoneTab || wState.pmBucketTab !== 'missed');
+    document.getElementById('wPmUpcomingSection').classList.toggle('d-none', isDoneTab || wState.pmBucketTab !== 'upcoming');
+    document.getElementById('wPmDoneSection').classList.toggle('d-none', !isDoneTab);
+
+    if (isDoneTab) {
+      var canDelDone = isWarrantyAdmin();
+      doneList = sortWarrantyList(doneList, wState.pmSort, function (p, key) {
+        var cust = custMap[String(p.custId)] || {};
+        if (key === 'unit_cust') return formatCustNameUpper(cust.custName, p.custId) + ' ' + (p.unitSn || '');
+        if (key === 'branch') return getEffectivePmBranch(p, custMap);
+        if (key === 'pm1') return p.pmActual1 || p.pmPlan1 || '';
+        if (key === 'pm2') return p.pmActual2 || p.pmPlan2 || '';
+        if (key === 'pm3') return p.pmActual3 || p.pmPlan3 || '';
+        return p.unitSn || '';
+      });
+      document.getElementById('wPmResultInfo').innerText = doneList.length.toLocaleString('id-ID') + ' unit selesai';
+      document.getElementById('wPmDoneBadge').innerText = doneList.length;
+
+      var totalDonePages = Math.max(1, Math.ceil(doneList.length / wState.pageSize));
+      if (wState.pmDonePage > totalDonePages) wState.pmDonePage = totalDonePages;
+      var doneSlice = doneList.slice((wState.pmDonePage - 1) * wState.pageSize, wState.pmDonePage * wState.pageSize);
+
+      var dTbody = document.getElementById('wPmDoneTableBody');
+      var dMob = document.getElementById('wPmDoneMobileList');
+
+      if (doneSlice.length === 0) {
+        dTbody.innerHTML = '<tr><td colspan="6" class="text-center text-muted py-4">Belum ada data PM yang selesai.</td></tr>';
+        dMob.innerHTML = '<div class="text-center text-muted py-4 small">Belum ada data PM yang selesai.</div>';
+        renderWarrantyPagination('wPmDonePagination', 0, 1, 'setPmDonePage');
+      } else {
+        dTbody.innerHTML = doneSlice.map(function (p) {
+          var cust = custMap[String(p.custId)] || {};
+          var unit = unitMap[String(p.unitSn || '').toUpperCase()] || {};
+          var effBranch = getEffectivePmBranch(p, custMap);
+          return '<tr>' +
+            '<td><div class="fw-bold text-dark">' + escWarrantyHtml(p.unitSn || '-') +
+            (unit.unitType ? ' <span class="badge bg-primary bg-opacity-10 text-primary ms-1">' + escWarrantyHtml(unit.unitType) + '</span>' : '') + '</div>' +
+            '<div class="small text-muted">' + escWarrantyHtml(formatCustNameUpper(cust.custName, p.custId)) + '</div></td>' +
+            '<td><span class="badge bg-light text-dark border">' + escWarrantyHtml(effBranch || '-') + '</span></td>' +
+            '<td>' + renderPmBadgeCell(p.pmPlan1, p.pmActual1, p.pmHm1, p.pmWo1) + '</td>' +
+            '<td>' + renderPmBadgeCell(p.pmPlan2, p.pmActual2, p.pmHm2, p.pmWo2) + '</td>' +
+            '<td>' + renderPmBadgeCell(p.pmPlan3, p.pmActual3, p.pmHm3, p.pmWo3) + '</td>' +
+            '<td class="text-end text-nowrap">' +
+            '<button type="button" class="btn btn-light border btn-icon-action me-1" title="Edit PM" onclick="openWarrantyPmModal(\'' + escWarrantyHtml(p.pmId) + '\')"><i class="bi bi-pencil-square text-primary"></i></button>' +
+            (canDelDone ? '<button type="button" class="btn btn-light border btn-icon-action" title="Hapus PM" onclick="confirmDeleteWarranty(\'pm\', \'' + escWarrantyHtml(p.pmId) + '\', \'' + escWarrantyHtml(p.unitSn) + '\')"><i class="bi bi-trash text-danger"></i></button>' : '') +
+            '</td></tr>';
+        }).join('');
+
+        dMob.innerHTML = doneSlice.map(function (p) {
+          var cust = custMap[String(p.custId)] || {};
+          var unit = unitMap[String(p.unitSn || '').toUpperCase()] || {};
+          var effBranch = getEffectivePmBranch(p, custMap);
+          return '<div class="p-3 border rounded-3 bg-white">' +
+            '<div class="d-flex justify-content-between align-items-start gap-2 mb-2">' +
+            '<div><div class="fw-bold text-dark">' + escWarrantyHtml(p.unitSn || '-') +
+            (unit.unitType ? ' <span class="badge bg-primary bg-opacity-10 text-primary">' + escWarrantyHtml(unit.unitType) + '</span>' : '') + '</div>' +
+            '<div class="small text-muted">' + escWarrantyHtml(formatCustNameUpper(cust.custName, p.custId)) + '</div></div>' +
+            '<span class="badge bg-light text-dark border">' + escWarrantyHtml(effBranch || '-') + '</span></div>' +
+            '<div class="row g-2 mb-2">' +
+            '<div class="col-4"><div class="small text-muted fw-semibold">PM 1</div>' + renderPmBadgeCell(p.pmPlan1, p.pmActual1, p.pmHm1, p.pmWo1) + '</div>' +
+            '<div class="col-4"><div class="small text-muted fw-semibold">PM 2</div>' + renderPmBadgeCell(p.pmPlan2, p.pmActual2, p.pmHm2, p.pmWo2) + '</div>' +
+            '<div class="col-4"><div class="small text-muted fw-semibold">PM 3</div>' + renderPmBadgeCell(p.pmPlan3, p.pmActual3, p.pmHm3, p.pmWo3) + '</div>' +
+            '</div>' +
+            '<div class="d-flex gap-2 pt-2 border-top">' +
+            '<button type="button" class="btn btn-outline-primary btn-sm flex-fill fw-semibold" onclick="openWarrantyPmModal(\'' + escWarrantyHtml(p.pmId) + '\')"><i class="bi bi-pencil-square me-1"></i> Edit PM</button>' +
+            (canDelDone ? '<button type="button" class="btn btn-outline-danger btn-sm" onclick="confirmDeleteWarranty(\'pm\', \'' + escWarrantyHtml(p.pmId) + '\', \'' + escWarrantyHtml(p.unitSn) + '\')"><i class="bi bi-trash"></i></button>' : '') +
+            '</div></div>';
+        }).join('');
+
+        renderWarrantyPagination('wPmDonePagination', doneList.length, wState.pmDonePage, 'setPmDonePage');
+      }
+      return;
+    }
+
+    // Urutkan Missed (paling lama telat di atas) & Upcoming (paling dekat di atas, Plan kosong di bawah)
+    var canDelPm = isWarrantyAdmin();
+    missedList.sort(function (a, b) { return b.daysDiff - a.daysDiff; });
+    upcomingList.sort(function (a, b) { return a.daysDiff - b.daysDiff; });
+    function pmSortGetter(item, key) {
+      var p = item.pm;
+      var cust = custMap[String(p.custId)] || {};
+      if (key === 'unit_cust') return formatCustNameUpper(cust.custName, p.custId) + ' ' + (p.unitSn || '');
+      if (key === 'branch') return getEffectivePmBranch(p, custMap);
+      if (key === 'stage') return Number(item.stage) || 0;
+      if (key === 'plan') return item.planDate || '9999-99-99';
+      if (key === 'days') return Number(item.daysDiff) || 0;
+      return p.unitSn || '';
+    }
+    if (wState.pmSort && wState.pmSort.key) {
+      missedList = sortWarrantyList(missedList, wState.pmSort, pmSortGetter);
+      upcomingList = sortWarrantyList(upcomingList, wState.pmSort, pmSortGetter);
+    }
+
+    document.getElementById('wPmResultInfo').innerText = (missedList.length + upcomingList.length).toLocaleString('id-ID') + ' data aktif';
+    document.getElementById('wBucketCountMissed').innerText = missedList.length;
+    document.getElementById('wBucketCountUpcoming').innerText = upcomingList.length;
+    document.getElementById('wPmMissedBadge').innerText = missedList.length;
+    document.getElementById('wPmUpcomingBadge').innerText = upcomingList.length;
+
+    // Render Missed
+    var totalMissedPages = Math.max(1, Math.ceil(missedList.length / wState.pageSize));
+    if (wState.pmMissedPage > totalMissedPages) wState.pmMissedPage = totalMissedPages;
+    var mSlice = missedList.slice((wState.pmMissedPage - 1) * wState.pageSize, wState.pmMissedPage * wState.pageSize);
+
+    var mTbody = document.getElementById('wPmMissedTableBody');
+    var mMob = document.getElementById('wPmMissedMobileList');
+    if (mSlice.length === 0) {
+      mTbody.innerHTML = '<tr><td colspan="6" class="text-center text-muted py-4">Tidak ada jadwal PM yang terlewat (Missed).</td></tr>';
+      mMob.innerHTML = '<div class="text-center text-muted py-3 small">Tidak ada jadwal PM yang terlewat (Missed).</div>';
+      renderWarrantyPagination('wPmMissedPagination', 0, 1, 'setPmMissedPage');
+    } else {
+      mTbody.innerHTML = mSlice.map(function (item) {
+        var p = item.pm;
+        var cust = custMap[String(p.custId)] || {};
+        var unit = unitMap[String(p.unitSn || '').toUpperCase()] || {};
+        var effBranch = getEffectivePmBranch(p, custMap);
+        return '<tr>' +
+          '<td><div class="fw-bold text-dark">' + escWarrantyHtml(p.unitSn || '-') +
+          (unit.unitType ? ' <span class="badge bg-primary bg-opacity-10 text-primary ms-1">' + escWarrantyHtml(unit.unitType) + '</span>' : '') + '</div>' +
+          '<div class="small text-muted">' + escWarrantyHtml(formatCustNameUpper(cust.custName, p.custId)) + '</div></td>' +
+          '<td><span class="badge bg-light text-dark border">' + escWarrantyHtml(effBranch || '-') + '</span></td>' +
+          '<td><span class="badge bg-dark text-white">PM ' + item.stage + '</span></td>' +
+          '<td class="fw-semibold text-danger">' + formatWarrantyDate(item.planDate) + '</td>' +
+          '<td><span class="badge bg-danger bg-opacity-10 text-danger border border-danger border-opacity-25"><i class="bi bi-clock-history me-1"></i>Telat ' + item.daysDiff + ' hari</span></td>' +
+          '<td class="text-end text-nowrap">' +
+          '<button type="button" class="btn btn-primary btn-sm fw-semibold me-1" onclick="openWarrantyPmModal(\'' + escWarrantyHtml(p.pmId) + '\')"><i class="bi bi-pencil-square me-1"></i>Update</button>' +
+          (canDelPm ? '<button type="button" class="btn btn-light border btn-icon-action" title="Hapus PM" onclick="confirmDeleteWarranty(\'pm\', \'' + escWarrantyHtml(p.pmId) + '\', \'' + escWarrantyHtml(p.unitSn) + '\')"><i class="bi bi-trash text-danger"></i></button>' : '') +
+          '</td></tr>';
+      }).join('');
+
+      mMob.innerHTML = mSlice.map(function (item) {
+        var p = item.pm;
+        var cust = custMap[String(p.custId)] || {};
+        var unit = unitMap[String(p.unitSn || '').toUpperCase()] || {};
+        var effBranch = getEffectivePmBranch(p, custMap);
+        return '<div class="p-3 border border-danger border-opacity-25 rounded-3 bg-white">' +
+          '<div class="d-flex justify-content-between align-items-start gap-2 mb-1">' +
+          '<div><div class="fw-bold text-dark">' + escWarrantyHtml(p.unitSn || '-') +
+          (unit.unitType ? ' <span class="badge bg-primary bg-opacity-10 text-primary">' + escWarrantyHtml(unit.unitType) + '</span>' : '') + '</div>' +
+          '<div class="small text-muted">' + escWarrantyHtml(formatCustNameUpper(cust.custName, p.custId)) + '</div></div>' +
+          '<span class="badge bg-dark text-white">PM ' + item.stage + '</span></div>' +
+          '<div class="d-flex flex-wrap align-items-center gap-2 my-2">' +
+          '<span class="badge bg-light text-dark border">' + escWarrantyHtml(effBranch || '-') + '</span>' +
+          '<span class="small fw-semibold text-danger">Plan: ' + formatWarrantyDate(item.planDate) + '</span>' +
+          '<span class="badge bg-danger bg-opacity-10 text-danger">Telat ' + item.daysDiff + ' hari</span>' +
+          '</div>' +
+          '<div class="d-flex gap-2 pt-2 border-top">' +
+          '<button type="button" class="btn btn-primary btn-sm flex-fill fw-semibold" onclick="openWarrantyPmModal(\'' + escWarrantyHtml(p.pmId) + '\')"><i class="bi bi-pencil-square me-1"></i> Update PM ' + item.stage + '</button>' +
+          (canDelPm ? '<button type="button" class="btn btn-outline-danger btn-sm" onclick="confirmDeleteWarranty(\'pm\', \'' + escWarrantyHtml(p.pmId) + '\', \'' + escWarrantyHtml(p.unitSn) + '\')"><i class="bi bi-trash"></i></button>' : '') +
+          '</div></div>';
+      }).join('');
+
+      renderWarrantyPagination('wPmMissedPagination', missedList.length, wState.pmMissedPage, 'setPmMissedPage');
+    }
+
+    // Render Upcoming
+    var totalUpcomingPages = Math.max(1, Math.ceil(upcomingList.length / wState.pageSize));
+    if (wState.pmUpcomingPage > totalUpcomingPages) wState.pmUpcomingPage = totalUpcomingPages;
+    var uSlice = upcomingList.slice((wState.pmUpcomingPage - 1) * wState.pageSize, wState.pmUpcomingPage * wState.pageSize);
+
+    var uTbody = document.getElementById('wPmUpcomingTableBody');
+    var uMob = document.getElementById('wPmUpcomingMobileList');
+    if (uSlice.length === 0) {
+      uTbody.innerHTML = '<tr><td colspan="6" class="text-center text-muted py-4">Tidak ada jadwal PM Upcoming.</td></tr>';
+      uMob.innerHTML = '<div class="text-center text-muted py-3 small">Tidak ada jadwal PM Upcoming.</div>';
+      renderWarrantyPagination('wPmUpcomingPagination', 0, 1, 'setPmUpcomingPage');
+    } else {
+      function renderUpcomingStatusBadge(item) {
+        if (!item.planDate) {
+          return '<span class="badge bg-warning bg-opacity-25 text-dark border border-warning"><i class="bi bi-exclamation-circle-fill text-warning me-1"></i>Belum ada Plan Date</span>';
+        }
+        if (item.daysDiff === 0) {
+          return '<span class="badge bg-warning bg-opacity-10 text-dark border border-warning">Jatuh Tempo Hari Ini</span>';
+        }
+        if (item.daysDiff <= 14) {
+          return '<span class="badge bg-warning bg-opacity-10 text-dark border border-warning">Segera (H-' + item.daysDiff + ')</span>';
+        }
+        return '<span class="badge bg-primary bg-opacity-10 text-primary border border-primary border-opacity-25">On Schedule (H-' + item.daysDiff + ')</span>';
+      }
+
+      uTbody.innerHTML = uSlice.map(function (item) {
+        var p = item.pm;
+        var cust = custMap[String(p.custId)] || {};
+        var unit = unitMap[String(p.unitSn || '').toUpperCase()] || {};
+        var effBranch = getEffectivePmBranch(p, custMap);
+        var planCell = item.planDate
+          ? '<span class="fw-semibold text-dark">' + formatWarrantyDate(item.planDate) + '</span>'
+          : '<span class="text-muted fst-italic">Kosong</span>';
+        return '<tr>' +
+          '<td><div class="fw-bold text-dark">' + escWarrantyHtml(p.unitSn || '-') +
+          (unit.unitType ? ' <span class="badge bg-primary bg-opacity-10 text-primary ms-1">' + escWarrantyHtml(unit.unitType) + '</span>' : '') + '</div>' +
+          '<div class="small text-muted">' + escWarrantyHtml(formatCustNameUpper(cust.custName, p.custId)) + '</div></td>' +
+          '<td><span class="badge bg-light text-dark border">' + escWarrantyHtml(effBranch || '-') + '</span></td>' +
+          '<td><span class="badge bg-dark text-white">PM ' + item.stage + '</span></td>' +
+          '<td>' + planCell + '</td>' +
+          '<td>' + renderUpcomingStatusBadge(item) + '</td>' +
+          '<td class="text-end text-nowrap">' +
+          '<button type="button" class="btn btn-outline-primary btn-sm fw-semibold me-1" onclick="openWarrantyPmModal(\'' + escWarrantyHtml(p.pmId) + '\')"><i class="bi bi-pencil-square me-1"></i>Update</button>' +
+          (canDelPm ? '<button type="button" class="btn btn-light border btn-icon-action" title="Hapus PM" onclick="confirmDeleteWarranty(\'pm\', \'' + escWarrantyHtml(p.pmId) + '\', \'' + escWarrantyHtml(p.unitSn) + '\')"><i class="bi bi-trash text-danger"></i></button>' : '') +
+          '</td></tr>';
+      }).join('');
+
+      uMob.innerHTML = uSlice.map(function (item) {
+        var p = item.pm;
+        var cust = custMap[String(p.custId)] || {};
+        var unit = unitMap[String(p.unitSn || '').toUpperCase()] || {};
+        var effBranch = getEffectivePmBranch(p, custMap);
+        return '<div class="p-3 border rounded-3 bg-white">' +
+          '<div class="d-flex justify-content-between align-items-start gap-2 mb-1">' +
+          '<div><div class="fw-bold text-dark">' + escWarrantyHtml(p.unitSn || '-') +
+          (unit.unitType ? ' <span class="badge bg-primary bg-opacity-10 text-primary">' + escWarrantyHtml(unit.unitType) + '</span>' : '') + '</div>' +
+          '<div class="small text-muted">' + escWarrantyHtml(formatCustNameUpper(cust.custName, p.custId)) + '</div></div>' +
+          '<span class="badge bg-dark text-white">PM ' + item.stage + '</span></div>' +
+          '<div class="d-flex flex-wrap align-items-center gap-2 my-2">' +
+          '<span class="badge bg-light text-dark border">' + escWarrantyHtml(effBranch || '-') + '</span>' +
+          (item.planDate ? '<span class="small fw-semibold text-dark">Plan: ' + formatWarrantyDate(item.planDate) + '</span>' : '') +
+          renderUpcomingStatusBadge(item) +
+          '</div>' +
+          '<div class="d-flex gap-2 pt-2 border-top">' +
+          '<button type="button" class="btn btn-outline-primary btn-sm flex-fill fw-semibold" onclick="openWarrantyPmModal(\'' + escWarrantyHtml(p.pmId) + '\')"><i class="bi bi-pencil-square me-1"></i> Update PM ' + item.stage + '</button>' +
+          (canDelPm ? '<button type="button" class="btn btn-outline-danger btn-sm" onclick="confirmDeleteWarranty(\'pm\', \'' + escWarrantyHtml(p.pmId) + '\', \'' + escWarrantyHtml(p.unitSn) + '\')"><i class="bi bi-trash"></i></button>' : '') +
+          '</div></div>';
+      }).join('');
+
+      renderWarrantyPagination('wPmUpcomingPagination', upcomingList.length, wState.pmUpcomingPage, 'setPmUpcomingPage');
+    }
+  }
+
+  function renderWarrantyUnitTable() {
+    var custMap = getWarrantyCustomerMap();
+    var q = (document.getElementById('wFilterUnitSearch').value || '').trim().toLowerCase();
+    var uType = (document.getElementById('wFilterUnitType').value || '').trim().toLowerCase();
+
+    var filtered = (globalWarrantyData.units || []).filter(function (u) {
+      var cust = custMap[String(u.custId)] || {};
+      if (uType && String(u.unitType || '').toLowerCase() !== uType) return false;
+      if (q) {
+        var hay = [u.unitSn, u.unitEn, u.unitType, cust.custName, cust.custAddress].join(' ').toLowerCase();
+        if (hay.indexOf(q) === -1) return false;
+      }
+      return true;
+    });
+
+    var canDelUnit = isWarrantyAdmin();
+    filtered = sortWarrantyList(filtered, wState.unitSort, function (u, key) {
+      var cust = custMap[String(u.custId)] || {};
+      if (key === 'sn') return (u.unitType || '') + ' ' + (u.unitSn || '');
+      if (key === 'en') return u.unitEn || '';
+      if (key === 'cust') return formatCustNameUpper(cust.custName, u.custId);
+      if (key === 'deliv') return u.unitDeliv || '';
+      if (key === 'pm1') return u.unitPm1 || '';
+      return u.unitSn || '';
+    });
+
+    document.getElementById('wUnitResultInfo').innerText = filtered.length.toLocaleString('id-ID') + ' data';
+    var totalPages = Math.max(1, Math.ceil(filtered.length / wState.pageSize));
+    if (wState.unitPage > totalPages) wState.unitPage = totalPages;
+    var slice = filtered.slice((wState.unitPage - 1) * wState.pageSize, wState.unitPage * wState.pageSize);
+
+    var tbody = document.getElementById('wUnitTableBody');
+    var mob = document.getElementById('wUnitMobileList');
+
+    if (slice.length === 0) {
+      tbody.innerHTML = '<tr><td colspan="6" class="text-center text-muted py-4">Tidak ada data Unit yang sesuai filter.</td></tr>';
+      mob.innerHTML = '<div class="text-center text-muted py-4 small">Tidak ada data Unit yang sesuai filter.</div>';
+      renderWarrantyPagination('wUnitPagination', 0, 1, 'setUnitPage');
+      return;
+    }
+
+    tbody.innerHTML = slice.map(function (u) {
+      var cust = custMap[String(u.custId)] || {};
+      return '<tr>' +
+        '<td><span class="badge bg-primary bg-opacity-10 text-primary me-1">' + escWarrantyHtml(u.unitType || '-') + '</span><span class="fw-bold text-dark">' + escWarrantyHtml(u.unitSn || '-') + '</span></td>' +
+        '<td class="small text-muted">' + escWarrantyHtml(u.unitEn || '-') + '</td>' +
+        '<td><div class="fw-semibold text-dark small">' + escWarrantyHtml(formatCustNameUpper(cust.custName, u.custId)) + '</div>' +
+        '<div class="text-muted" style="font-size: 0.74rem;">' + escWarrantyHtml(cust.custBranch || cust.custAddress || '') + '</div></td>' +
+        '<td class="small">' + formatWarrantyDate(u.unitDeliv) + '</td>' +
+        '<td class="small text-muted">' +
+        '<div>PM1: <strong>' + formatWarrantyDate(u.unitPm1) + '</strong></div>' +
+        '<div>PM2: <strong>' + formatWarrantyDate(u.unitPm2) + '</strong> | PM3: <strong>' + formatWarrantyDate(u.unitPm3) + '</strong></div>' +
+        '</td>' +
+        '<td class="text-end text-nowrap">' +
+        '<button type="button" class="btn btn-light border btn-icon-action me-1" title="Edit Unit" onclick="openWarrantyUnitModal(\'' + escWarrantyHtml(u.unitId) + '\')"><i class="bi bi-pencil-square text-primary"></i></button>' +
+        (canDelUnit ? '<button type="button" class="btn btn-light border btn-icon-action" title="Hapus Unit" onclick="confirmDeleteWarranty(\'unit\', \'' + escWarrantyHtml(u.unitId) + '\', \'' + escWarrantyHtml(u.unitSn) + '\')"><i class="bi bi-trash text-danger"></i></button>' : '') +
+        '</td>' +
+        '</tr>';
+    }).join('');
+
+    mob.innerHTML = slice.map(function (u) {
+      var cust = custMap[String(u.custId)] || {};
+      return '<div class="p-3 border rounded-3 bg-white">' +
+        '<div class="d-flex justify-content-between align-items-start gap-2 mb-1">' +
+        '<div>' +
+        '<span class="badge bg-primary bg-opacity-10 text-primary mb-1">' + escWarrantyHtml(u.unitType || '-') + '</span>' +
+        '<div class="fw-bold text-dark">' + escWarrantyHtml(u.unitSn || '-') + '</div>' +
+        '<div class="small text-muted">EN: ' + escWarrantyHtml(u.unitEn || '-') + '</div>' +
+        '</div>' +
+        '<span class="badge bg-light text-dark border">Deliv: ' + formatWarrantyDate(u.unitDeliv) + '</span>' +
+        '</div>' +
+        '<div class="small fw-semibold text-dark mb-1">' + escWarrantyHtml(formatCustNameUpper(cust.custName, u.custId)) + '</div>' +
+        '<div class="small text-muted mb-2">PM1: ' + formatWarrantyDate(u.unitPm1) + ' • PM2: ' + formatWarrantyDate(u.unitPm2) + ' • PM3: ' + formatWarrantyDate(u.unitPm3) + '</div>' +
+        '<div class="d-flex gap-2 pt-2 border-top">' +
+        '<button type="button" class="btn btn-outline-primary btn-sm flex-fill fw-semibold" onclick="openWarrantyUnitModal(\'' + escWarrantyHtml(u.unitId) + '\')"><i class="bi bi-pencil-square me-1"></i> Edit</button>' +
+        (canDelUnit ? '<button type="button" class="btn btn-outline-danger btn-sm" onclick="confirmDeleteWarranty(\'unit\', \'' + escWarrantyHtml(u.unitId) + '\', \'' + escWarrantyHtml(u.unitSn) + '\')"><i class="bi bi-trash"></i></button>' : '') +
+        '</div>' +
+        '</div>';
+    }).join('');
+
+    renderWarrantyPagination('wUnitPagination', filtered.length, wState.unitPage, 'setUnitPage');
+  }
+
+  function renderWarrantyCustTable() {
+    var unitCountMap = {};
+    (globalWarrantyData.units || []).forEach(function (u) {
+      var k = String(u.custId);
+      unitCountMap[k] = (unitCountMap[k] || 0) + 1;
+    });
+
+    var q = (document.getElementById('wFilterCustSearch').value || '').trim().toLowerCase();
+    var grp = (document.getElementById('wFilterCustGroup').value || '').trim().toLowerCase();
+
+    var filtered = (globalWarrantyData.customers || []).filter(function (c) {
+      if (grp && String(c.custGroup || '').toLowerCase() !== grp) return false;
+      if (q) {
+        var hay = [c.custName, c.custBranch, c.custAddress, c.custGroup, c.custPic, c.custEmail].join(' ').toLowerCase();
+        if (hay.indexOf(q) === -1) return false;
+      }
+      return true;
+    });
+
+    var canDelCust = isWarrantyAdmin();
+    filtered = sortWarrantyList(filtered, wState.custSort, function (c, key) {
+      if (key === 'name') return formatCustNameUpper(c.custName, c.custId);
+      if (key === 'branch') return (c.custBranch || '') + ' ' + (c.custAddress || '');
+      if (key === 'pic') return c.custPic || '';
+      if (key === 'group') return c.custGroup || '';
+      if (key === 'units') return unitCountMap[String(c.custId)] || 0;
+      return formatCustNameUpper(c.custName, c.custId);
+    });
+
+    document.getElementById('wCustResultInfo').innerText = filtered.length.toLocaleString('id-ID') + ' data';
+    var totalPages = Math.max(1, Math.ceil(filtered.length / wState.pageSize));
+    if (wState.custPage > totalPages) wState.custPage = totalPages;
+    var slice = filtered.slice((wState.custPage - 1) * wState.pageSize, wState.custPage * wState.pageSize);
+
+    var tbody = document.getElementById('wCustTableBody');
+    var mob = document.getElementById('wCustMobileList');
+
+    if (slice.length === 0) {
+      tbody.innerHTML = '<tr><td colspan="6" class="text-center text-muted py-4">Tidak ada data Customer yang sesuai filter.</td></tr>';
+      mob.innerHTML = '<div class="text-center text-muted py-4 small">Tidak ada data Customer yang sesuai filter.</div>';
+      renderWarrantyPagination('wCustPagination', 0, 1, 'setCustPage');
+      return;
+    }
+
+    tbody.innerHTML = slice.map(function (c) {
+      var cnt = unitCountMap[String(c.custId)] || 0;
+      return '<tr>' +
+        '<td><div class="fw-bold text-dark">' + escWarrantyHtml(formatCustNameUpper(c.custName, c.custId)) + '</div><div class="small text-muted">ID: ' + escWarrantyHtml(c.custId) + '</div></td>' +
+        '<td class="small"><div><span class="badge bg-light text-dark border">' + escWarrantyHtml(c.custBranch || '-') + '</span></div>' +
+        (c.custAddress ? '<div class="text-muted mt-1">' + escWarrantyHtml(c.custAddress) + '</div>' : '') + '</td>' +
+        '<td class="small"><div>' + escWarrantyHtml(c.custPic || '-') + '</div><div class="text-muted">' + escWarrantyHtml(c.custEmail || '-') + '</div></td>' +
+        '<td>' + (c.custGroup ? '<span class="badge bg-success bg-opacity-10 text-success">' + escWarrantyHtml(c.custGroup) + '</span>' : '<span class="text-muted small">-</span>') + '</td>' +
+        '<td class="text-center"><span class="badge bg-light text-dark border">' + cnt + ' unit</span></td>' +
+        '<td class="text-end text-nowrap">' +
+        '<button type="button" class="btn btn-light border btn-icon-action me-1" title="Edit Customer" onclick="openWarrantyCustModal(\'' + escWarrantyHtml(c.custId) + '\')"><i class="bi bi-pencil-square text-primary"></i></button>' +
+        (canDelCust ? '<button type="button" class="btn btn-light border btn-icon-action" title="Hapus Customer" onclick="confirmDeleteWarranty(\'customer\', \'' + escWarrantyHtml(c.custId) + '\', \'' + escWarrantyHtml(formatCustNameUpper(c.custName, c.custId)) + '\')"><i class="bi bi-trash text-danger"></i></button>' : '') +
+        '</td>' +
+        '</tr>';
+    }).join('');
+
+    mob.innerHTML = slice.map(function (c) {
+      var cnt = unitCountMap[String(c.custId)] || 0;
+      return '<div class="p-3 border rounded-3 bg-white">' +
+        '<div class="d-flex justify-content-between align-items-start gap-2 mb-1">' +
+        '<div class="fw-bold text-dark">' + escWarrantyHtml(formatCustNameUpper(c.custName, c.custId)) + '</div>' +
+        '<span class="badge bg-light text-dark border">' + cnt + ' unit</span>' +
+        '</div>' +
+        '<div class="small text-muted mb-1"><i class="bi bi-geo-alt me-1"></i>' + escWarrantyHtml(c.custBranch || c.custAddress || '-') +
+        (c.custGroup ? ' • <span class="text-success fw-semibold">' + escWarrantyHtml(c.custGroup) + '</span>' : '') + '</div>' +
+        '<div class="small text-muted mb-2">PIC: ' + escWarrantyHtml(c.custPic || '-') + (c.custEmail ? ' (' + escWarrantyHtml(c.custEmail) + ')' : '') + '</div>' +
+        '<div class="d-flex gap-2 pt-2 border-top">' +
+        '<button type="button" class="btn btn-outline-primary btn-sm flex-fill fw-semibold" onclick="openWarrantyCustModal(\'' + escWarrantyHtml(c.custId) + '\')"><i class="bi bi-pencil-square me-1"></i> Edit</button>' +
+        (canDelCust ? '<button type="button" class="btn btn-outline-danger btn-sm" onclick="confirmDeleteWarranty(\'customer\', \'' + escWarrantyHtml(c.custId) + '\', \'' + escWarrantyHtml(formatCustNameUpper(c.custName, c.custId)) + '\')"><i class="bi bi-trash"></i></button>' : '') +
+        '</div>' +
+        '</div>';
+    }).join('');
+
+    renderWarrantyPagination('wCustPagination', filtered.length, wState.custPage, 'setCustPage');
+  }
+
+  function openWarrantyAddModal() {
+    if (wState.activeTab === 'pm' || wState.activeTab === 'unit') openWarrantyUnitModal('');
+    else openWarrantyCustModal('');
+  }
+
+  function addMonthsToDateStr(dateStr, months) {
+    if (!dateStr || !/^\d{4}-\d{2}-\d{2}$/.test(dateStr)) return '';
+    var parts = dateStr.split('-');
+    var y = parseInt(parts[0], 10);
+    var m = parseInt(parts[1], 10) - 1;
+    var d = parseInt(parts[2], 10);
+    var targetMonth = m + months;
+    var targetYear = y + Math.floor(targetMonth / 12);
+    var normMonth = ((targetMonth % 12) + 12) % 12;
+    var maxDay = new Date(targetYear, normMonth + 1, 0).getDate();
+    var finalDay = Math.min(d, maxDay);
+    return targetYear + '-' + String(normMonth + 1).padStart(2, '0') + '-' + String(finalDay).padStart(2, '0');
+  }
+
+  function autoFillUnitBranchFromCust() {
+    if (typeof currentUser !== 'undefined' && currentUser && currentUser.role !== 'admin') return;
+    var custId = document.getElementById('wUnitCustId').value;
+    var branchEl = document.getElementById('wUnitBranch');
+    if (!branchEl) return;
+    if (!custId) {
+      branchEl.value = '';
+      return;
+    }
+    var cust = (globalWarrantyData.customers || []).find(function (c) { return String(c.custId) === String(custId); });
+    branchEl.value = (cust && cust.custBranch) ? cust.custBranch : '';
+  }
+
+  function autoFillUnitPmDates() {
+    var deliv = document.getElementById('wUnitDeliv').value;
+    if (!deliv) return;
+    document.getElementById('wUnitPm1').value = addMonthsToDateStr(deliv, 1);
+    document.getElementById('wUnitPm2').value = addMonthsToDateStr(deliv, 6);
+    document.getElementById('wUnitPm3').value = addMonthsToDateStr(deliv, 12);
+  }
+
+  function openWarrantyPmModal(pmId) {
+    var form = document.getElementById('formWarrantyPm');
+    form.reset();
+    document.getElementById('wPmId').value = '';
+    document.getElementById('modalWarrantyPmTitle').innerText = pmId ? 'Update Tracking Free PM' : 'Tambah Data Tracking PM';
+
+    var editItem = pmId ? (globalWarrantyData.pms || []).find(function (x) { return String(x.pmId) === String(pmId); }) : null;
+    buildWarrantyCustomerSelectOptions('wPmCustId', editItem ? editItem.custId : '');
+
+    var delivEl = document.getElementById('wPmDeliveryDate');
+    if (delivEl) delivEl.value = '-';
+
+    if (editItem) {
+      var item = editItem;
+      if (item) {
+        var unitMapPm = getWarrantyUnitMap();
+        var unitObjPm = unitMapPm[String(item.unitSn || '').trim().toUpperCase()] || {};
+        if (delivEl) delivEl.value = formatWarrantyDate(unitObjPm.unitDeliv);
+        document.getElementById('wPmId').value = item.pmId;
+        document.getElementById('wPmCustId').value = item.custId;
+        document.getElementById('wPmUnitSn').value = item.unitSn;
+        document.getElementById('wPmBranch').value = item.userBranch;
+        document.getElementById('wPmPlan1').value = item.pmPlan1;
+        document.getElementById('wPmActual1').value = item.pmActual1;
+        document.getElementById('wPmHm1').value = item.pmHm1;
+        document.getElementById('wPmWo1').value = item.pmWo1;
+        document.getElementById('wPmPlan2').value = item.pmPlan2;
+        document.getElementById('wPmActual2').value = item.pmActual2;
+        document.getElementById('wPmHm2').value = item.pmHm2;
+        document.getElementById('wPmWo2').value = item.pmWo2;
+        document.getElementById('wPmPlan3').value = item.pmPlan3;
+        document.getElementById('wPmActual3').value = item.pmActual3;
+        document.getElementById('wPmHm3').value = item.pmHm3;
+        document.getElementById('wPmWo3').value = item.pmWo3;
+      }
+    } else if (typeof currentUser !== 'undefined' && currentUser && currentUser.role !== 'admin') {
+      document.getElementById('wPmBranch').value = currentUser.cabang || '';
+    }
+
+    var pmBranchEl = document.getElementById('wPmBranch');
+    if (pmBranchEl) {
+      var isNonAdminPm = (typeof currentUser !== 'undefined' && currentUser && currentUser.role !== 'admin');
+      if (isNonAdminPm) {
+        if (!pmBranchEl.value) pmBranchEl.value = currentUser.cabang || '';
+        pmBranchEl.readOnly = true;
+        pmBranchEl.classList.add('bg-light', 'text-muted');
+      } else {
+        pmBranchEl.readOnly = false;
+        pmBranchEl.classList.remove('bg-light', 'text-muted');
+      }
+    }
+
+    bootstrap.Modal.getOrCreateInstance(document.getElementById('modalWarrantyPm')).show();
+  }
+
+  function submitWarrantyPm(e) {
+    e.preventDefault();
+    var btn = document.getElementById('btnSaveWarrantyPm');
+    btn.disabled = true;
+    btn.innerHTML = '<span class="spinner-border spinner-border-sm me-1"></span> Menyimpan...';
+
+    var payload = {
+      pmId: document.getElementById('wPmId').value,
+      custId: document.getElementById('wPmCustId').value,
+      unitSn: document.getElementById('wPmUnitSn').value,
+      userBranch: document.getElementById('wPmBranch').value,
+      pmPlan1: document.getElementById('wPmPlan1').value,
+      pmActual1: document.getElementById('wPmActual1').value,
+      pmHm1: document.getElementById('wPmHm1').value,
+      pmWo1: document.getElementById('wPmWo1').value,
+      pmPlan2: document.getElementById('wPmPlan2').value,
+      pmActual2: document.getElementById('wPmActual2').value,
+      pmHm2: document.getElementById('wPmHm2').value,
+      pmWo2: document.getElementById('wPmWo2').value,
+      pmPlan3: document.getElementById('wPmPlan3').value,
+      pmActual3: document.getElementById('wPmActual3').value,
+      pmHm3: document.getElementById('wPmHm3').value,
+      pmWo3: document.getElementById('wPmWo3').value
+    };
+
+    google.script.run
+      .withSuccessHandler(function (res) {
+        btn.disabled = false;
+        btn.innerHTML = '<i class="bi bi-save me-1"></i> Simpan PM';
+        bootstrap.Modal.getOrCreateInstance(document.getElementById('modalWarrantyPm')).hide();
+        loadWarrantyModule(true);
+      })
+      .withFailureHandler(function (err) {
+        btn.disabled = false;
+        btn.innerHTML = '<i class="bi bi-save me-1"></i> Simpan PM';
+        alert('Gagal menyimpan PM: ' + (err && err.message ? err.message : err));
+      })
+      .saveWarrantyPm(payload);
+  }
+
+  function openWarrantyUnitModal(unitId) {
+    var form = document.getElementById('formWarrantyUnit');
+    form.reset();
+    document.getElementById('wUnitId').value = '';
+    document.getElementById('modalWarrantyUnitTitle').innerText = unitId ? 'Edit Data Unit' : 'Tambah Unit Baru';
+    document.getElementById('wUnitAutoPmWrap').classList.toggle('d-none', !!unitId);
+
+    var editUnit = unitId ? (globalWarrantyData.units || []).find(function (x) { return String(x.unitId) === String(unitId); }) : null;
+    buildWarrantyCustomerSelectOptions('wUnitCustId', editUnit ? editUnit.custId : '');
+
+    if (editUnit) {
+      var item = editUnit;
+      if (item) {
+        document.getElementById('wUnitId').value = item.unitId;
+        document.getElementById('wUnitCustId').value = item.custId;
+        document.getElementById('wUnitType').value = item.unitType;
+        document.getElementById('wUnitSn').value = item.unitSn;
+        document.getElementById('wUnitEn').value = item.unitEn;
+        document.getElementById('wUnitDeliv').value = item.unitDeliv;
+        document.getElementById('wUnitPm1').value = item.unitPm1;
+        document.getElementById('wUnitPm2').value = item.unitPm2;
+        document.getElementById('wUnitPm3').value = item.unitPm3;
+      }
+    }
+    var unitBranchEl = document.getElementById('wUnitBranch');
+    if (unitBranchEl) {
+      var isNonAdminUnit = (typeof currentUser !== 'undefined' && currentUser && currentUser.role !== 'admin');
+      if (isNonAdminUnit) {
+        unitBranchEl.value = currentUser.cabang || '';
+        unitBranchEl.readOnly = true;
+        unitBranchEl.classList.add('bg-light', 'text-muted');
+      } else {
+        unitBranchEl.readOnly = false;
+        unitBranchEl.classList.remove('bg-light', 'text-muted');
+      }
+    }
+
+    bootstrap.Modal.getOrCreateInstance(document.getElementById('modalWarrantyUnit')).show();
+  }
+
+  function submitWarrantyUnit(e) {
+    e.preventDefault();
+    var btn = document.getElementById('btnSaveWarrantyUnit');
+    btn.disabled = true;
+    btn.innerHTML = '<span class="spinner-border spinner-border-sm me-1"></span> Menyimpan...';
+
+    var unitId = document.getElementById('wUnitId').value;
+    var payload = {
+      unitId: unitId,
+      custId: document.getElementById('wUnitCustId').value,
+      unitType: document.getElementById('wUnitType').value,
+      unitSn: document.getElementById('wUnitSn').value,
+      unitEn: document.getElementById('wUnitEn').value,
+      unitDeliv: document.getElementById('wUnitDeliv').value,
+      unitPm1: document.getElementById('wUnitPm1').value,
+      unitPm2: document.getElementById('wUnitPm2').value,
+      unitPm3: document.getElementById('wUnitPm3').value,
+      autoCreatePm: !unitId && document.getElementById('wUnitAutoPm').checked,
+      userBranch: document.getElementById('wUnitBranch').value
+    };
+
+    google.script.run
+      .withSuccessHandler(function () {
+        btn.disabled = false;
+        btn.innerHTML = '<i class="bi bi-save me-1"></i> Simpan Unit';
+        bootstrap.Modal.getOrCreateInstance(document.getElementById('modalWarrantyUnit')).hide();
+        loadWarrantyModule(true);
+      })
+      .withFailureHandler(function (err) {
+        btn.disabled = false;
+        btn.innerHTML = '<i class="bi bi-save me-1"></i> Simpan Unit';
+        alert('Gagal menyimpan Unit: ' + (err && err.message ? err.message : err));
+      })
+      .saveWarrantyUnit(payload);
+  }
+
+  function openWarrantyCustModal(custId) {
+    var form = document.getElementById('formWarrantyCustomer');
+    form.reset();
+    document.getElementById('wCustId').value = '';
+    document.getElementById('modalWarrantyCustTitle').innerText = custId ? 'Edit Data Customer' : 'Tambah Customer Baru';
+
+    if (custId) {
+      var item = (globalWarrantyData.customers || []).find(function (x) { return String(x.custId) === String(custId); });
+      if (item) {
+        document.getElementById('wCustId').value = item.custId;
+        document.getElementById('wCustName').value = item.custName;
+        document.getElementById('wCustBranch').value = item.custBranch || '';
+        document.getElementById('wCustAddress').value = item.custAddress;
+        document.getElementById('wCustGroup').value = item.custGroup;
+        document.getElementById('wCustPic').value = item.custPic;
+        document.getElementById('wCustEmail').value = item.custEmail;
+      }
+    }
+
+    var custBranchEl = document.getElementById('wCustBranch');
+    if (custBranchEl) {
+      var isNonAdminCust = (typeof currentUser !== 'undefined' && currentUser && currentUser.role !== 'admin');
+      if (isNonAdminCust) {
+        if (!custId || !custBranchEl.value) custBranchEl.value = currentUser.cabang || '';
+        custBranchEl.readOnly = true;
+        custBranchEl.classList.add('bg-light', 'text-muted');
+      } else {
+        custBranchEl.readOnly = false;
+        custBranchEl.classList.remove('bg-light', 'text-muted');
+      }
+    }
+
+    bootstrap.Modal.getOrCreateInstance(document.getElementById('modalWarrantyCustomer')).show();
+  }
+
+  function submitWarrantyCustomer(e) {
+    e.preventDefault();
+    var btn = document.getElementById('btnSaveWarrantyCust');
+    btn.disabled = true;
+    btn.innerHTML = '<span class="spinner-border spinner-border-sm me-1"></span> Menyimpan...';
+
+    var payload = {
+      custId: document.getElementById('wCustId').value,
+      custName: document.getElementById('wCustName').value,
+      custBranch: document.getElementById('wCustBranch').value,
+      custAddress: document.getElementById('wCustAddress').value,
+      custGroup: document.getElementById('wCustGroup').value,
+      custPic: document.getElementById('wCustPic').value,
+      custEmail: document.getElementById('wCustEmail').value
+    };
+
+    google.script.run
+      .withSuccessHandler(function () {
+        btn.disabled = false;
+        btn.innerHTML = '<i class="bi bi-save me-1"></i> Simpan Customer';
+        bootstrap.Modal.getOrCreateInstance(document.getElementById('modalWarrantyCustomer')).hide();
+        loadWarrantyModule(true);
+      })
+      .withFailureHandler(function (err) {
+        btn.disabled = false;
+        btn.innerHTML = '<i class="bi bi-save me-1"></i> Simpan Customer';
+        alert('Gagal menyimpan Customer: ' + (err && err.message ? err.message : err));
+      })
+      .saveWarrantyCustomer(payload);
+  }
+
+  function confirmDeleteWarranty(kind, id, label) {
+    wState.deleteTarget = { kind: kind, id: id };
+    var desc = 'Yakin ingin menghapus data ' + kind.toUpperCase() + ' (' + (label || id) + ')?';
+    document.getElementById('wDeleteConfirmDesc').innerText = desc;
+    bootstrap.Modal.getOrCreateInstance(document.getElementById('modalConfirmDeleteWarranty')).show();
+  }
+
+  function executeDeleteWarranty() {
+    if (!wState.deleteTarget) return;
+    var target = wState.deleteTarget;
+    var btn = document.getElementById('btnConfirmDeleteWarranty');
+    btn.disabled = true;
+    btn.innerHTML = '<span class="spinner-border spinner-border-sm me-1"></span> Menghapus...';
+
+    var runner = google.script.run
+      .withSuccessHandler(function () {
+        btn.disabled = false;
+        btn.innerHTML = 'Ya, Hapus';
+        bootstrap.Modal.getOrCreateInstance(document.getElementById('modalConfirmDeleteWarranty')).hide();
+        wState.deleteTarget = null;
+        loadWarrantyModule(true);
+      })
+      .withFailureHandler(function (err) {
+        btn.disabled = false;
+        btn.innerHTML = 'Ya, Hapus';
+        alert('Gagal menghapus: ' + (err && err.message ? err.message : err));
+      });
+
+    if (target.kind === 'pm') runner.deleteWarrantyPm(target.id);
+    else if (target.kind === 'unit') runner.deleteWarrantyUnit(target.id);
+    else runner.deleteWarrantyCustomer(target.id);
+  }
+</script>
